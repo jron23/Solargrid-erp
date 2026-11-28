@@ -1,0 +1,3022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarGrid ERP | PV Solar Installation Business Management System</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f59e0b">
+  <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for clean responsive financial charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            600: '#1e2b8f',
+                            700: '#101973',
+                            800: '#070e5c',
+                            900: '#020854', // Primary brand accent
+                            950: '#010433',
+                        },
+                        solar: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for clean corporate feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Print styles for Professional Quotation PDF Generation */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-quotation-area, #print-quotation-area * {
+                visibility: visible;
+            }
+            #print-quotation-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 15px;
+                box-shadow: none !important;
+                border: none !important;
+                background: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-navy-900 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Custom Confirmation / Message Modal (Replaces alert() and confirm()) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100 transform transition-all">
+            <div class="flex items-start gap-4">
+                <div id="modal-icon-box" class="w-10 h-10 rounded-xl bg-navy-50 text-navy-900 flex items-center justify-center shrink-0">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+                    <p id="modal-message" class="text-sm text-slate-600 mt-1 leading-relaxed">Are you sure you want to proceed?</p>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-3">
+                <button id="modal-cancel-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                <button id="modal-confirm-btn" class="px-4 py-2 text-sm font-semibold text-white bg-navy-900 hover:bg-navy-800 rounded-xl shadow-sm transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Layout Wrapper -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Mobile Top Header -->
+        <header class="lg:hidden bg-navy-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-400 text-navy-900 flex items-center justify-center font-extrabold shadow">
+                    <i data-lucide="sun" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-base tracking-tight block leading-none">SolarGrid ERP</span>
+                    <span class="text-[11px] text-indigo-200">PV Operations Suite</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleCurrency()" class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-navy-800 border border-indigo-400/30 text-amber-300">
+                    <span class="currency-label">₱ PHP</span>
+                </button>
+                <button id="mobile-menu-btn" class="p-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-white">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Sidebar Backdrop for Mobile -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
+
+        <!-- Left Navigation Sidebar -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-navy-900 text-white flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 shadow-xl">
+            <div>
+                <!-- Brand Logo -->
+                <div class="p-6 border-b border-white/10 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-navy-900 flex items-center justify-center shadow-lg">
+                            <i data-lucide="sun" class="w-6 h-6 stroke-[2.5]"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-extrabold text-lg tracking-tight leading-tight">SolarGrid <span class="text-amber-400">ERP</span></h1>
+                            <p class="text-xs text-indigo-200/80 font-medium">PV Installation System</p>
+                        </div>
+                    </div>
+                    <button class="lg:hidden text-indigo-200 hover:text-white" onclick="toggleMobileSidebar()">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="p-4 space-y-1.5" id="sidebar-nav">
+                    <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-white/15 text-white shadow-sm">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5 text-amber-400"></i>
+                        <span>Executive Dashboard</span>
+                    </button>
+                    <button data-tab="customers" onclick="switchTab('customers')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white transition-all">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="users" class="w-5 h-5 text-indigo-300"></i>
+                            <span>Customers & Leads</span>
+                        </div>
+                        <span id="badge-customers" class="text-xs bg-navy-800 px-2 py-0.5 rounded-full text-indigo-200">0</span>
+                    </button>
+                    <button data-tab="quotations" onclick="switchTab('quotations')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white transition-all">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-300"></i>
+                            <span>Quotation Generator</span>
+                        </div>
+                        <span id="badge-quotes" class="text-xs bg-navy-800 px-2 py-0.5 rounded-full text-indigo-200">0</span>
+                    </button>
+                    <button data-tab="installations" onclick="switchTab('installations')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white transition-all">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="hard-hat" class="w-5 h-5 text-indigo-300"></i>
+                            <span>Installations</span>
+                        </div>
+                        <span id="badge-jobs" class="text-xs bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-semibold">0</span>
+                    </button>
+                    <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white transition-all">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="package" class="w-5 h-5 text-indigo-300"></i>
+                            <span>Equipment & Stock</span>
+                        </div>
+                        <span id="badge-lowstock" class="hidden text-xs bg-rose-500 text-white px-2 py-0.5 rounded-full font-bold">!</span>
+                    </button>
+                    <button data-tab="ledger" onclick="switchTab('ledger')" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white transition-all">
+                        <i data-lucide="wallet" class="w-5 h-5 text-indigo-300"></i>
+                        <span>Payments & Profit</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Bottom Data Management & Currency Controls -->
+            <div class="p-4 border-t border-white/10 space-y-3 bg-navy-950/40">
+                <div class="flex items-center justify-between bg-navy-800/80 px-3.5 py-2.5 rounded-xl border border-white/10">
+                    <span class="text-xs text-indigo-200 font-medium">Display Currency</span>
+                    <button onclick="toggleCurrency()" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-navy-900 font-bold text-xs transition shadow-sm flex items-center gap-1">
+                        <i data-lucide="arrow-left-right" class="w-3 h-3"></i>
+                        <span class="currency-label">₱ PHP</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="exportDataJSON()" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-indigo-100 transition" title="Export Backup JSON">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+                    </button>
+                    <label class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-medium text-indigo-100 transition cursor-pointer" title="Import Backup JSON">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore
+                        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importDataJSON(event)">
+                    </label>
+                </div>
+
+                <button onclick="confirmResetDemoData()" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-rose-400/30 text-rose-200 hover:bg-rose-500/20 text-xs font-medium transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Demo Data
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Content Area -->
+        <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto w-full">
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 1: EXECUTIVE DASHBOARD                                         -->
+            <!-- ===================================================================== -->
+            <section id="tab-dashboard" class="tab-section space-y-6">
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Executive Dashboard</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Real-time solar installation pipeline, cashflow collected, and true net business profitability.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="switchTab('quotations')" class="px-4 py-2.5 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition">
+                            <i data-lucide="plus" class="w-4 h-4"></i> New Quotation
+                        </button>
+                        <button onclick="switchTab('customers'); openCustomerModal()" class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition">
+                            <i data-lucide="user-plus" class="w-4 h-4 text-navy-900"></i> Add Client
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Top 5 KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                    <!-- KPI 1: Revenue Collected -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Revenue Collected</span>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="banknote" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div id="kpi-revenue" class="text-2xl font-extrabold text-slate-900 mt-3">₱0</div>
+                        <div id="kpi-contract-total" class="text-xs text-slate-500 mt-1 font-medium">Of ₱0 total contracted</div>
+                    </div>
+
+                    <!-- KPI 2: Actual Net Profit & Margin -->
+                    <div class="bg-navy-900 text-white p-5 rounded-2xl shadow-md relative overflow-hidden">
+                        <div class="flex items-center justify-between relative z-10">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Actual Net Profit</span>
+                            <div class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div id="kpi-net-profit" class="text-2xl font-extrabold text-white mt-3 relative z-10">₱0</div>
+                        <div class="flex items-center gap-2 mt-1 relative z-10">
+                            <span id="kpi-profit-margin" class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-400/20 text-emerald-300">0.0% Margin</span>
+                            <span class="text-xs text-indigo-200">After COGS & Overhead</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI 3: Active Installations -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Installations</span>
+                            <div class="w-9 h-9 rounded-xl bg-navy-50 text-navy-900 flex items-center justify-center">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div id="kpi-active-jobs" class="text-2xl font-extrabold text-slate-900 mt-3">0 Projects</div>
+                        <div id="kpi-active-kw" class="text-xs text-slate-500 mt-1 font-medium">0.0 kWp total capacity in progress</div>
+                    </div>
+
+                    <!-- KPI 4: Pending Quotations Value -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pending Proposals</span>
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="file-clock" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div id="kpi-pending-quotes" class="text-2xl font-extrabold text-slate-900 mt-3">₱0</div>
+                        <div id="kpi-pending-count" class="text-xs text-slate-500 mt-1 font-medium">0 open quotations awaiting sign-off</div>
+                    </div>
+
+                    <!-- KPI 5: Low-Stock Alerts -->
+                    <div onclick="switchTab('inventory')" class="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Inventory Alerts</span>
+                            <div id="kpi-stock-icon-box" class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div id="kpi-low-stock" class="text-2xl font-extrabold text-slate-900 mt-3">0 Items</div>
+                        <div class="text-xs text-slate-500 mt-1 font-medium">Click to inspect warehouse stock</div>
+                    </div>
+                </div>
+
+                <!-- Charts & Pipeline Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Financial Breakdown Chart -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Financial Performance & True Profit Breakdown</h3>
+                                <p class="text-xs text-slate-500">Comparison of Collected Revenue, Equipment COGS, Direct Project Expenses, Overhead, and Net Profit</p>
+                            </div>
+                        </div>
+                        <div class="h-72 w-full">
+                            <canvas id="financialChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Installation Pipeline Status Overview -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Installation Pipeline</h3>
+                                    <p class="text-xs text-slate-500">Live project distribution across stages</p>
+                                </div>
+                                <button onclick="switchTab('installations')" class="text-xs font-semibold text-navy-900 hover:underline">View All</button>
+                            </div>
+                            <div id="dashboard-pipeline-list" class="space-y-3.5 mt-2">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500 font-medium">Completed Capacity Installed</span>
+                            <span id="dashboard-completed-kw" class="font-bold text-navy-900 text-sm">0.0 kWp</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Overview: Recent Projects & Low Stock Watchlist -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Active Projects Quick Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-base">Active Solar Installations</h3>
+                            <button onclick="switchTab('installations')" class="text-xs font-semibold text-navy-900 hover:underline">Manage Tracker →</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3 font-semibold">Client & System</th>
+                                        <th class="px-5 py-3 font-semibold">Stage</th>
+                                        <th class="px-5 py-3 font-semibold text-right">Target Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-active-jobs-table" class="divide-y divide-slate-100">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Warehouse Low-Stock Watchlist -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-base">Warehouse Stock Watchlist</h3>
+                            <button onclick="switchTab('inventory')" class="text-xs font-semibold text-navy-900 hover:underline">Restock Inventory →</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3 font-semibold">Equipment</th>
+                                        <th class="px-5 py-3 font-semibold text-center">In Stock</th>
+                                        <th class="px-5 py-3 font-semibold text-right">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-stock-table" class="divide-y divide-slate-100">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 2: CUSTOMERS & LEADS (CRM)                                     -->
+            <!-- ===================================================================== -->
+            <section id="tab-customers" class="tab-section hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Customers & Leads (CRM)</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Manage residential homeowners and commercial establishment solar prospects.</p>
+                    </div>
+                    <button onclick="openCustomerModal()" class="px-4 py-2.5 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition self-start sm:self-auto">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> Add Customer / Lead
+                    </button>
+                </div>
+
+                <!-- Filters & Search -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="customer-search" oninput="renderCustomers()" placeholder="Search by client name, address, phone, or roof type..." class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-navy-900/20 focus:border-navy-900">
+                    </div>
+                    <select id="customer-type-filter" onchange="renderCustomers()" class="px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-navy-900">
+                        <option value="ALL">All Property Types</option>
+                        <option value="Residential">Residential</option>
+                        <option value="Commercial">Commercial / Business</option>
+                    </select>
+                    <select id="customer-status-filter" onchange="renderCustomers()" class="px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-navy-900">
+                        <option value="ALL">All Lead Statuses</option>
+                        <option value="New Lead">New Lead</option>
+                        <option value="Site Survey Scheduled">Site Survey Scheduled</option>
+                        <option value="Quoted">Quoted</option>
+                        <option value="Contract Won">Contract Won</option>
+                    </select>
+                </div>
+
+                <!-- Customers Table -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200/80">
+                                <tr>
+                                    <th class="px-5 py-3.5 font-semibold">Client Details</th>
+                                    <th class="px-5 py-3.5 font-semibold">Property & Roof</th>
+                                    <th class="px-5 py-3.5 font-semibold">Monthly Bill</th>
+                                    <th class="px-5 py-3.5 font-semibold">Target Size</th>
+                                    <th class="px-5 py-3.5 font-semibold">Status</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customers-table-body" class="divide-y divide-slate-100">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add/Edit Customer Modal -->
+                <div id="customer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 border border-slate-100 my-8">
+                        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                            <h3 id="customer-modal-title" class="text-lg font-bold text-slate-900">Add New Customer / Lead</h3>
+                            <button onclick="closeCustomerModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form id="customer-form" onsubmit="saveCustomer(event)" class="mt-4 space-y-4">
+                            <input type="hidden" id="cust-id">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Client / Business Name *</label>
+                                    <input type="text" id="cust-name" required placeholder="e.g., Engr. Mateo Santos / Apex Cold Storage" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:border-navy-900 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Phone / Email *</label>
+                                    <input type="text" id="cust-contact" required placeholder="e.g., 0917-555-0192" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:border-navy-900 focus:outline-none">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Installation Site Address *</label>
+                                <input type="text" id="cust-address" required placeholder="e.g., Nuvali, Sta. Rosa, Laguna" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:border-navy-900 focus:outline-none">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Property Type</label>
+                                    <select id="cust-type" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:border-navy-900 focus:outline-none">
+                                        <option value="Residential">Residential</option>
+                                        <option value="Commercial">Commercial / Industrial</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Roof Type</label>
+                                    <select id="cust-roof" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:border-navy-900 focus:outline-none">
+                                        <option value="Rib-Type Metal (Longspan)">Rib-Type Metal (Longspan)</option>
+                                        <option value="Standing Seam Metal">Standing Seam Metal</option>
+                                        <option value="Concrete Flat Deck">Concrete Flat Deck</option>
+                                        <option value="Spanish Clay / Concrete Tile">Spanish Clay / Concrete Tile</option>
+                                        <option value="Ground Mount">Ground Mount</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Avg Monthly Bill (PHP)</label>
+                                    <input type="number" id="cust-bill" min="0" step="100" value="18000" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:border-navy-900 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Target System (kWp)</label>
+                                    <input type="number" id="cust-kw" min="1" step="0.1" value="6.6" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:border-navy-900 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lead Status</label>
+                                    <select id="cust-status" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:border-navy-900 focus:outline-none">
+                                        <option value="New Lead">New Lead</option>
+                                        <option value="Site Survey Scheduled">Site Survey Scheduled</option>
+                                        <option value="Quoted">Quoted</option>
+                                        <option value="Contract Won">Contract Won</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100 flex justify-end gap-2.5">
+                                <button type="button" onclick="closeCustomerModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                                <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-navy-900 hover:bg-navy-800 rounded-xl shadow-sm transition">Save Customer</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 3: QUOTATION GENERATOR                                         -->
+            <!-- ===================================================================== -->
+            <section id="tab-quotations" class="tab-section hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Quotation Generator</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Build itemized PV solar proposals, estimate client ROI payback, and print clean PDF quotes.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="resetQuoteBuilder()" class="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl shadow-sm transition">
+                            + Blank Proposal
+                        </button>
+                        <button onclick="window.print()" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Saved Quotations Strip -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm no-print">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Saved Quotations & Proposals</h3>
+                        <span class="text-xs text-slate-400">Click any proposal to load into preview or convert to installation</span>
+                    </div>
+                    <div id="saved-quotes-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Two-Column Builder + Live Print-Ready Proposal -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+                    <!-- Left Configurator Panel (No-Print) -->
+                    <div class="xl:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-5 no-print">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                <i data-lucide="sliders" class="w-4 h-4 text-navy-900"></i> Proposal Configurator
+                            </h3>
+                            <span id="quote-editing-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-navy-50 text-navy-900">Draft Mode</span>
+                        </div>
+
+                        <!-- Company Header Customization -->
+                        <details class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+                            <summary class="text-xs font-bold text-slate-700 cursor-pointer flex items-center justify-between">
+                                <span>Company Header & Branding Settings</span>
+                                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                            </summary>
+                            <div class="mt-3 space-y-2.5">
+                                <input type="text" id="comp-name-input" oninput="updateCompanyProfile()" placeholder="Company Name" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white">
+                                <input type="text" id="comp-tagline-input" oninput="updateCompanyProfile()" placeholder="Tagline / Accreditation (e.g., DOE & ERC Accredited)" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white">
+                                <input type="text" id="comp-contact-input" oninput="updateCompanyProfile()" placeholder="Address & Contact Info" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white">
+                            </div>
+                        </details>
+
+                        <!-- Client & System Info -->
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Customer *</label>
+                                <select id="quote-customer-select" onchange="renderLiveQuotePreview()" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:border-navy-900 focus:outline-none">
+                                    <!-- Populated via JS -->
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">System Architecture</label>
+                                    <select id="quote-system-type" onchange="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+                                        <option value="Hybrid Solar PV + Battery">Hybrid Solar PV + Battery</option>
+                                        <option value="Grid-Tie Net-Metered PV">Grid-Tie Net-Metered PV</option>
+                                        <option value="Off-Grid Solar System">Off-Grid Solar System</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">System Capacity (kWp)</label>
+                                    <input type="number" id="quote-system-kw" step="0.1" value="6.6" oninput="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Add Equipment From Inventory -->
+                        <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                            <label class="block text-xs font-bold text-slate-800">1. Add Equipment from Warehouse Inventory</label>
+                            <div class="flex gap-2">
+                                <select id="quote-inv-select" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+                                    <!-- Populated via JS -->
+                                </select>
+                                <input type="number" id="quote-inv-qty" min="1" value="1" class="w-16 px-2.5 py-2 text-xs border border-slate-200 rounded-xl text-center">
+                                <button type="button" onclick="addInventoryItemToQuote()" class="px-3.5 py-2 bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold rounded-xl transition shrink-0">
+                                    + Add
+                                </button>
+                            </div>
+
+                            <!-- Selected Equipment List -->
+                            <div id="quote-items-editor" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Labor, Permitting, Markup & Tax -->
+                        <div class="space-y-3 pt-3 border-t border-slate-100">
+                            <label class="block text-xs font-bold text-slate-800">2. Engineering, Labor & Fees (PHP Base)</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 mb-1">Installation & Engineering Labor</label>
+                                    <input type="number" id="quote-labor-fee" value="45000" step="500" oninput="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 mb-1">Net-Metering & LGU Permits</label>
+                                    <input type="number" id="quote-permit-fee" value="25000" step="500" oninput="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 mb-1">Additional Discount (PHP)</label>
+                                    <input type="number" id="quote-discount" value="0" min="0" step="500" oninput="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 mb-1">VAT / Tax (%)</label>
+                                    <input type="number" id="quote-tax-rate" value="12" min="0" max="30" step="1" oninput="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Terms & ROI Settings -->
+                        <div class="space-y-2.5 pt-3 border-t border-slate-100">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 mb-1">Utility Rate (₱/kWh)</label>
+                                    <input type="number" id="quote-kwh-rate" value="12.50" step="0.1" oninput="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-medium text-slate-500 mb-1">Payment Terms</label>
+                                    <select id="quote-terms" onchange="renderLiveQuotePreview()" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+                                        <option value="50% Downpayment, 40% Upon Delivery, 10% Commissioning">50% DP / 40% Delivery / 10% Comm.</option>
+                                        <option value="60% Downpayment, 40% Upon Commissioning">60% DP / 40% Commissioning</option>
+                                        <option value="100% Full Cash Payment (3% Discount Applied)">100% Full Payment</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Save & Convert Buttons -->
+                        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-2.5">
+                            <button type="button" onclick="saveCurrentQuotation()" class="flex-1 py-2.5 px-4 bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="save" class="w-4 h-4"></i> Save Quotation
+                            </button>
+                            <button type="button" onclick="approveAndConvertQuote()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Approve & Convert to Job
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Print-Ready Professional Quotation Document -->
+                    <div id="print-quotation-area" class="xl:col-span-7 bg-white p-6 sm:p-10 rounded-2xl border border-slate-200/90 shadow-md">
+                        <!-- Document Header -->
+                        <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b-2 border-navy-900">
+                            <div>
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-9 h-9 rounded-lg bg-navy-900 text-amber-400 flex items-center justify-center font-bold">
+                                        <i data-lucide="sun" class="w-5 h-5"></i>
+                                    </div>
+                                    <h1 id="preview-comp-name" class="text-xl font-extrabold text-navy-900 tracking-tight">SOLARGRID ENGINEERING CORP.</h1>
+                                </div>
+                                <p id="preview-comp-tagline" class="text-xs font-semibold text-amber-600 mt-1">DOE-Registered Solar PV Contractor & Net-Metering Specialist</p>
+                                <p id="preview-comp-contact" class="text-xs text-slate-500 mt-0.5">Calamba City, Laguna • +63 (049) 502-8841 • proposals@solargrid.ph</p>
+                            </div>
+                            <div class="sm:text-right">
+                                <span class="inline-block px-3 py-1 rounded-lg bg-navy-50 text-navy-900 font-extrabold text-xs uppercase tracking-wider">Solar PV Proposal</span>
+                                <p id="preview-quote-number" class="text-sm font-bold text-slate-800 mt-1.5">QT-2026-001</p>
+                                <p id="preview-quote-date" class="text-xs text-slate-500">Date: Nov 29, 2026</p>
+                            </div>
+                        </div>
+
+                        <!-- Client & Technical Summary -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-b border-slate-200">
+                            <div class="bg-slate-50 p-4 rounded-xl">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Prepared For</span>
+                                <h4 id="preview-client-name" class="text-sm font-bold text-slate-900 mt-0.5">Select a Client</h4>
+                                <p id="preview-client-address" class="text-xs text-slate-600 mt-0.5">—</p>
+                                <p id="preview-client-contact" class="text-xs text-slate-500 mt-0.5">—</p>
+                            </div>
+                            <div class="bg-navy-50/60 p-4 rounded-xl border border-navy-100">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-navy-900/60">Proposed PV Configuration</span>
+                                <h4 id="preview-sys-type" class="text-sm font-bold text-navy-900 mt-0.5">Hybrid Solar PV + Battery</h4>
+                                <p class="text-xs text-slate-700 mt-0.5">System Capacity: <strong id="preview-sys-kw">6.6 kWp</strong></p>
+                                <p class="text-xs text-slate-600 mt-0.5">Roof Mounting: <span id="preview-client-roof">Rib-Type Metal</span></p>
+                            </div>
+                        </div>
+
+                        <!-- Itemized Bill of Materials & Services -->
+                        <div class="mt-5">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Itemized Bill of Materials & Turnkey Services</h4>
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-navy-900 text-white">
+                                        <tr>
+                                            <th class="px-3.5 py-2.5 font-semibold">Description / Specification</th>
+                                            <th class="px-3.5 py-2.5 font-semibold text-center">Qty</th>
+                                            <th class="px-3.5 py-2.5 font-semibold text-right">Unit Price</th>
+                                            <th class="px-3.5 py-2.5 font-semibold text-right">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="preview-quote-tbody" class="divide-y divide-slate-200">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Financial Totals & Estimated ROI Box -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 mt-5 items-start">
+                            <!-- Estimated Savings & ROI Calculator Card -->
+                            <div class="sm:col-span-6 bg-emerald-50/80 border border-emerald-200/80 rounded-xl p-4 space-y-2">
+                                <div class="flex items-center gap-1.5 text-emerald-800 font-bold text-xs">
+                                    <i data-lucide="leaf" class="w-4 h-4"></i> Estimated Client Savings & ROI
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-600">Est. Monthly Generation:</span>
+                                    <span id="preview-est-kwh" class="font-bold text-slate-800">0 kWh/mo</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-600">Est. Monthly Bill Savings:</span>
+                                    <span id="preview-est-savings" class="font-bold text-emerald-700">₱0 / mo</span>
+                                </div>
+                                <div class="flex justify-between text-xs pt-1.5 border-t border-emerald-200/70">
+                                    <span class="text-slate-700 font-semibold">Est. Payback Period:</span>
+                                    <span id="preview-est-roi" class="font-extrabold text-navy-900">0.0 Years</span>
+                                </div>
+                            </div>
+
+                            <!-- Totals Summary -->
+                            <div class="sm:col-span-6 space-y-1.5 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Subtotal (Equipment & Labor):</span>
+                                    <span id="preview-subtotal" class="font-semibold">₱0</span>
+                                </div>
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Discount:</span>
+                                    <span id="preview-discount" class="font-semibold text-rose-600">-₱0</span>
+                                </div>
+                                <div class="flex justify-between text-slate-600">
+                                    <span id="preview-tax-label">VAT (12%):</span>
+                                    <span id="preview-tax" class="font-semibold">₱0</span>
+                                </div>
+                                <div class="flex justify-between items-center pt-2 border-t border-slate-200 text-sm font-extrabold text-navy-900">
+                                    <span>TOTAL CONTRACT PRICE:</span>
+                                    <span id="preview-grand-total" class="text-base">₱0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Terms & Sign-off Footer -->
+                        <div class="mt-6 pt-4 border-t border-slate-200 text-[11px] text-slate-500 space-y-2">
+                            <p><strong class="text-slate-700">Payment Schedule:</strong> <span id="preview-terms">50% Downpayment, 40% Upon Delivery, 10% Commissioning</span></p>
+                            <p><strong class="text-slate-700">Warranty Coverage:</strong> 25-Year Linear Performance Warranty on Solar Panels • 5-to-10 Year Manufacturer Warranty on Inverters & LiFePO4 Batteries • 2-Year Workmanship Guarantee.</p>
+                            <div class="grid grid-cols-2 gap-8 pt-6">
+                                <div>
+                                    <div class="border-b border-slate-400 h-6"></div>
+                                    <p class="mt-1 font-semibold text-slate-700">Authorized Engineer / Sales Representative</p>
+                                </div>
+                                <div>
+                                    <div class="border-b border-slate-400 h-6"></div>
+                                    <p class="mt-1 font-semibold text-slate-700">Client Signature Over Printed Name (Conforme)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 4: INSTALLATION MONITORING (PROJECT TRACKER)                   -->
+            <!-- ===================================================================== -->
+            <section id="tab-installations" class="tab-section hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Installation Monitoring</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Track field crew progress from site survey to commissioning. Moving a job to On-Site Installation automatically deducts allocated warehouse stock.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="job-stage-filter" onchange="renderInstallations()" class="px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white shadow-sm focus:border-navy-900 focus:outline-none">
+                            <option value="ALL">All Installation Stages</option>
+                            <option value="Site Survey & Design">1. Site Survey & Design</option>
+                            <option value="Permitting & Net Metering">2. Permitting & Net Metering</option>
+                            <option value="Equipment Staging">3. Equipment Staging</option>
+                            <option value="On-Site Installation">4. On-Site Installation</option>
+                            <option value="Testing & Commissioning">5. Testing & Commissioning</option>
+                            <option value="Completed">6. Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Stage Progress Summary Bar -->
+                <div id="installation-stage-pills" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Installation Project Cards Grid -->
+                <div id="installations-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Populated via JS -->
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 5: EQUIPMENT & INVENTORY                                       -->
+            <!-- ===================================================================== -->
+            <section id="tab-inventory" class="tab-section hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Equipment & Warehouse Inventory</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Monitor solar panels, inverters, LiFePO4 batteries, mounting hardware, and unit COGS vs. selling margins.</p>
+                    </div>
+                    <button onclick="openInventoryModal()" class="px-4 py-2.5 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition self-start sm:self-auto">
+                        <i data-lucide="package-plus" class="w-4 h-4"></i> Add Equipment SKU
+                    </button>
+                </div>
+
+                <!-- Inventory Valuation KPIs -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Warehouse Asset Value (COGS)</span>
+                        <div id="inv-total-cogs" class="text-2xl font-extrabold text-slate-900 mt-2">₱0</div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Potential Retail Value</span>
+                        <div id="inv-total-retail" class="text-2xl font-extrabold text-navy-900 mt-2">₱0</div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">SKUs Below Reorder Point</span>
+                        <div id="inv-low-count" class="text-2xl font-extrabold text-rose-600 mt-2">0 Items</div>
+                    </div>
+                </div>
+
+                <!-- Category Filter & Search -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="inv-search" oninput="renderInventory()" placeholder="Search SKU, model name, or supplier..." class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-navy-900">
+                    </div>
+                    <select id="inv-category-filter" onchange="renderInventory()" class="px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-navy-900">
+                        <option value="ALL">All Categories</option>
+                        <option value="Solar Panels">Solar Panels</option>
+                        <option value="Inverters">Inverters</option>
+                        <option value="Batteries">Batteries (LiFePO4)</option>
+                        <option value="Mounting & Rails">Mounting & Rails</option>
+                        <option value="BOS & Protection">BOS & AC/DC Protection</option>
+                    </select>
+                </div>
+
+                <!-- Inventory Table -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200/80">
+                                <tr>
+                                    <th class="px-5 py-3.5 font-semibold">SKU & Equipment Name</th>
+                                    <th class="px-5 py-3.5 font-semibold">Category & Supplier</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Unit Cost (COGS)</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Selling Price</th>
+                                    <th class="px-5 py-3.5 font-semibold text-center">Stock Level</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Quick Restock / Edit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="divide-y divide-slate-100">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add/Edit Inventory Modal -->
+                <div id="inventory-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-100 my-8">
+                        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                            <h3 id="inv-modal-title" class="text-lg font-bold text-slate-900">Add Equipment Item</h3>
+                            <button onclick="closeInventoryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form id="inventory-form" onsubmit="saveInventoryItem(event)" class="mt-4 space-y-4">
+                            <input type="hidden" id="inv-id">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">SKU Code *</label>
+                                    <input type="text" id="inv-sku" required placeholder="PNL-550W" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Equipment Name *</label>
+                                    <input type="text" id="inv-name" required placeholder="e.g., Jinko Tiger Neo 580W Bifacial Panel" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+                                    <select id="inv-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                                        <option value="Solar Panels">Solar Panels</option>
+                                        <option value="Inverters">Inverters</option>
+                                        <option value="Batteries">Batteries (LiFePO4)</option>
+                                        <option value="Mounting & Rails">Mounting & Rails</option>
+                                        <option value="BOS & Protection">BOS & AC/DC Protection</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Supplier</label>
+                                    <input type="text" id="inv-supplier" placeholder="e.g., Solaric Dist. PH" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Unit Wholesale Cost (PHP)</label>
+                                    <input type="number" id="inv-cost" required min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Unit Selling Price (PHP)</label>
+                                    <input type="number" id="inv-price" required min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Current Stock Qty</label>
+                                    <input type="number" id="inv-stock" required min="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Low-Stock Reorder Alert</label>
+                                    <input type="number" id="inv-reorder" required min="1" value="5" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+                                <button type="button" onclick="closeInventoryModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">Cancel</button>
+                                <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-navy-900 hover:bg-navy-800 rounded-xl">Save Item</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MODULE 6: PAYMENTS & TRUE BUSINESS PROFIT LEDGER                      -->
+            <!-- ===================================================================== -->
+            <section id="tab-ledger" class="tab-section hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Payments & Profit Ledger</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Collect milestone payments, log direct project costs & monthly overhead, and calculate true net business profit.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="openPaymentModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Record Client Payment
+                        </button>
+                        <button onclick="openExpenseModal()" class="px-4 py-2.5 bg-navy-900 hover:bg-navy-800 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition">
+                            <i data-lucide="receipt" class="w-4 h-4"></i> Log Expense / Overhead
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Actual Business Profit Calculator Statement -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-navy-900 flex items-center gap-2">
+                                <i data-lucide="calculator" class="w-5 h-5 text-amber-500"></i> Actual Business Profit Calculator
+                            </h3>
+                            <p class="text-xs text-slate-500">Real-time Profit & Loss summary across all active and completed solar projects</p>
+                        </div>
+                        <span id="ledger-net-margin-badge" class="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs self-start sm:self-auto">
+                            Net Profit Margin: 0.0%
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mt-5">
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[11px] font-bold uppercase text-slate-400">1. Collected Revenue</span>
+                            <div id="pl-collected-rev" class="text-xl font-extrabold text-emerald-600 mt-1">₱0</div>
+                            <span id="pl-receivables" class="text-[11px] text-slate-500 block mt-0.5">Receivables: ₱0</span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[11px] font-bold uppercase text-slate-400">2. Equipment COGS</span>
+                            <div id="pl-equip-cogs" class="text-xl font-extrabold text-slate-800 mt-1">-₱0</div>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">Wholesale hardware cost</span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[11px] font-bold uppercase text-slate-400">3. Direct Project Costs</span>
+                            <div id="pl-direct-exp" class="text-xl font-extrabold text-slate-800 mt-1">-₱0</div>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">Crew labor, wiring, permits</span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <span class="text-[11px] font-bold uppercase text-slate-400">4. Operating Overhead</span>
+                            <div id="pl-overhead-exp" class="text-xl font-extrabold text-slate-800 mt-1">-₱0</div>
+                            <span class="text-[11px] text-slate-500 block mt-0.5">Office, marketing, tools</span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-navy-900 text-white shadow-md">
+                            <span class="text-[11px] font-bold uppercase text-amber-300">5. True Net Profit</span>
+                            <div id="pl-true-net-profit" class="text-xl font-extrabold text-white mt-1">₱0</div>
+                            <span id="pl-gross-profit" class="text-[11px] text-indigo-200 block mt-0.5">Gross Profit: ₱0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project-by-Project Profitability Breakdown Table -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Per-Project Financial & Profit Ledger</h3>
+                            <p class="text-xs text-slate-500">Track milestone collections (50% DP / 40% Delivery / 10% Commissioning) and net profit per installation</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200/80">
+                                <tr>
+                                    <th class="px-5 py-3.5 font-semibold">Project & Client</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Contract Total</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Paid / Balance</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">COGS + Direct Exp</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Project Profit</th>
+                                    <th class="px-5 py-3.5 font-semibold text-center">Payment Status</th>
+                                    <th class="px-5 py-3.5 font-semibold text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="project-profit-tbody" class="divide-y divide-slate-100">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Two-Column Recent Payments & Business Expenses History -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Payment Receipts Log -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-base">Collected Milestone Payments</h3>
+                            <span class="text-xs font-semibold text-emerald-600">Cash Inflow</span>
+                        </div>
+                        <div class="overflow-x-auto max-h-80">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0">
+                                    <tr>
+                                        <th class="px-4 py-3">Date & Client</th>
+                                        <th class="px-4 py-3">Milestone / Method</th>
+                                        <th class="px-4 py-3 text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="payments-history-tbody" class="divide-y divide-slate-100">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Direct Project Expenses & Monthly Overhead Log -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-900 text-base">Direct Expenses & Business Overhead</h3>
+                            <span class="text-xs font-semibold text-rose-600">Cash Outflow</span>
+                        </div>
+                        <div class="overflow-x-auto max-h-80">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-500 uppercase sticky top-0">
+                                    <tr>
+                                        <th class="px-4 py-3">Date & Description</th>
+                                        <th class="px-4 py-3">Type / Project</th>
+                                        <th class="px-4 py-3 text-right">Amount</th>
+                                        <th class="px-4 py-3 text-right"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenses-history-tbody" class="divide-y divide-slate-100">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Record Client Payment Modal -->
+                <div id="payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+                        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                            <h3 class="text-lg font-bold text-slate-900">Record Customer Payment</h3>
+                            <button onclick="closePaymentModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form onsubmit="savePaymentRecord(event)" class="mt-4 space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Installation Project *</label>
+                                <select id="pay-job-select" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white">
+                                    <!-- Populated via JS -->
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Amount Received (PHP) *</label>
+                                    <input type="number" id="pay-amount" required min="1" step="100" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Date *</label>
+                                    <input type="date" id="pay-date" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Milestone</label>
+                                    <select id="pay-milestone" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                                        <option value="50% Downpayment">50% Downpayment</option>
+                                        <option value="40% Equipment Delivery">40% Equipment Delivery</option>
+                                        <option value="10% Commissioning">10% Commissioning</option>
+                                        <option value="Progress / Balance Payment">Progress / Balance</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
+                                    <select id="pay-method" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+                                        <option value="Bank Transfer (BDO/BPI)">Bank Transfer</option>
+                                        <option value="Check Deposit">Check Deposit</option>
+                                        <option value="GCash / Maya">GCash / Maya</option>
+                                        <option value="Cash">Cash</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+                                <button type="button" onclick="closePaymentModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">Cancel</button>
+                                <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl">Record Payment</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Log Expense / Overhead Modal -->
+                <div id="expense-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+                        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                            <h3 class="text-lg font-bold text-slate-900">Log Direct Expense or Overhead</h3>
+                            <button onclick="closeExpenseModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                                <i data-lucide="x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <form onsubmit="saveExpenseRecord(event)" class="mt-4 space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Expense Classification *</label>
+                                <select id="exp-type" onchange="toggleExpenseJobField()" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white">
+                                    <option value="Direct Project Cost">Direct Project Expense (Crew Labor, Wiring, Transport, Permits)</option>
+                                    <option value="Operating Overhead">Monthly Business Overhead (Office Rent, Marketing, Tools, Admin)</option>
+                                </select>
+                            </div>
+                            <div id="exp-job-wrapper">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Linked Installation Project</label>
+                                <select id="exp-job-select" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white">
+                                    <!-- Populated via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Expense Description *</label>
+                                <input type="text" id="exp-desc" required placeholder="e.g., Installation Crew Allowance & Boom Truck Rental" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (PHP) *</label>
+                                    <input type="number" id="exp-amount" required min="1" step="50" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+                                    <input type="date" id="exp-date" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+                                <button type="button" onclick="closeExpenseModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">Cancel</button>
+                                <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-navy-900 hover:bg-navy-800 rounded-xl">Save Expense</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                              -->
+    <!-- ========================================================================= -->
+    <script>
+        // -------------------------------------------------------------------------
+        // 1. CONSTANTS, STATE & REALISTIC DEMO DATA
+        // -------------------------------------------------------------------------
+        const STORAGE_KEY = 'solargrid_pv_erp_v1';
+        const USD_EXCHANGE_RATE = 56.5; // 1 USD = 56.5 PHP
+
+        const INSTALLATION_STAGES = [
+            'Site Survey & Design',
+            'Permitting & Net Metering',
+            'Equipment Staging',
+            'On-Site Installation',
+            'Testing & Commissioning',
+            'Completed'
+        ];
+
+        function getDefaultState() {
+            return {
+                currency: 'PHP', // 'PHP' or 'USD'
+                company: {
+                    name: 'SOLARGRID ENGINEERING CORP.',
+                    tagline: 'DOE-Registered Solar PV Contractor & Net-Metering Specialist',
+                    contact: 'Calamba City, Laguna • +63 (049) 502-8841 • proposals@solargrid.ph'
+                },
+                customers: [
+                    {
+                        id: 'CUST-101',
+                        name: 'Engr. Rafael & Clara Mendoza',
+                        contact: '0917-842-3190 • r.mendoza@gmail.com',
+                        address: 'Ayala Greenfield Estates, Calamba, Laguna',
+                        type: 'Residential',
+                        roof: 'Spanish Clay / Concrete Tile',
+                        monthlyBill: 26500,
+                        targetKw: 8.8,
+                        status: 'Contract Won'
+                    },
+                    {
+                        id: 'CUST-102',
+                        name: 'South Luzon Cold Storage & Logistics Inc.',
+                        contact: '0918-904-7721 • ops@slcoldstorage.ph',
+                        address: 'Light Industry & Science Park II, Calamba',
+                        type: 'Commercial',
+                        roof: 'Rib-Type Metal (Longspan)',
+                        monthlyBill: 185000,
+                        targetKw: 55.0,
+                        status: 'Contract Won'
+                    },
+                    {
+                        id: 'CUST-103',
+                        name: 'Dr. Patricia Lim-Tan Residence',
+                        contact: '0920-551-8834 • patricia.lim@yahoo.com',
+                        address: 'Solenad / Nuvali, Sta. Rosa, Laguna',
+                        type: 'Residential',
+                        roof: 'Concrete Flat Deck',
+                        monthlyBill: 19000,
+                        targetKw: 6.6,
+                        status: 'Quoted'
+                    },
+                    {
+                        id: 'CUST-104',
+                        name: 'Bean & Harvest Specialty Roastery',
+                        contact: '0917-612-0049 • hello@beanharvest.ph',
+                        address: 'Paseo de Sta. Rosa, Laguna',
+                        type: 'Commercial',
+                        roof: 'Standing Seam Metal',
+                        monthlyBill: 64000,
+                        targetKw: 22.0,
+                        status: 'Site Survey Scheduled'
+                    },
+                    {
+                        id: 'CUST-105',
+                        name: 'Capt. RobertoVillanueva',
+                        contact: '0998-331-4920 • rvillanueva@outlook.com',
+                        address: 'Brentville International, Biñan, Laguna',
+                        type: 'Residential',
+                        roof: 'Rib-Type Metal (Longspan)',
+                        monthlyBill: 34000,
+                        targetKw: 11.0,
+                        status: 'Contract Won'
+                    }
+                ],
+                inventory: [
+                    {
+                        id: 'INV-01',
+                        sku: 'PNL-550M',
+                        name: '550W Monocrystalline Tier-1 N-Type Solar Panel',
+                        category: 'Solar Panels',
+                        supplier: 'Jinko / Longi Dist. PH',
+                        unitCost: 5800,
+                        sellingPrice: 8500,
+                        stock: 68,
+                        reorderLevel: 20
+                    },
+                    {
+                        id: 'INV-02',
+                        sku: 'INV-HYB-8K',
+                        name: '8kW Single-Phase Hybrid Inverter (IP65 Wi-Fi)',
+                        category: 'Inverters',
+                        supplier: 'Deye / Solis PH',
+                        unitCost: 62000,
+                        sellingPrice: 88000,
+                        stock: 4,
+                        reorderLevel: 5
+                    },
+                    {
+                        id: 'INV-03',
+                        sku: 'INV-GT-50K',
+                        name: '50kW 3-Phase Commercial Grid-Tie String Inverter',
+                        category: 'Inverters',
+                        supplier: 'Huawei FusionSolar PH',
+                        unitCost: 165000,
+                        sellingPrice: 235000,
+                        stock: 2,
+                        reorderLevel: 2
+                    },
+                    {
+                        id: 'INV-04',
+                        sku: 'BAT-LFP-10K',
+                        name: '51.2V 200Ah (10.24kWh) Wall-Mount LiFePO4 Battery',
+                        category: 'Batteries',
+                        supplier: 'LVTOPSUN / Dyness PH',
+                        unitCost: 78000,
+                        sellingPrice: 112000,
+                        stock: 6,
+                        reorderLevel: 4
+                    },
+                    {
+                        id: 'INV-05',
+                        sku: 'MNT-AL-SET',
+                        name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)',
+                        category: 'Mounting & Rails',
+                        supplier: 'Clenergy Metals PH',
+                        unitCost: 3200,
+                        sellingPrice: 5200,
+                        stock: 45,
+                        reorderLevel: 15
+                    },
+                    {
+                        id: 'INV-06',
+                        sku: 'BOS-PRO-1',
+                        name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot',
+                        category: 'BOS & Protection',
+                        supplier: 'Schneider / Suntree PH',
+                        unitCost: 11500,
+                        sellingPrice: 18500,
+                        stock: 3,
+                        reorderLevel: 5
+                    }
+                ],
+                quotations: [
+                    {
+                        id: 'QT-2026-101',
+                        date: '2026-11-10',
+                        customerId: 'CUST-101',
+                        systemType: 'Hybrid Solar PV + Battery',
+                        systemKw: 8.8,
+                        items: [
+                            { invId: 'INV-01', name: '550W Monocrystalline Tier-1 N-Type Solar Panel', qty: 16, unitPrice: 8500, unitCost: 5800 },
+                            { invId: 'INV-02', name: '8kW Single-Phase Hybrid Inverter (IP65 Wi-Fi)', qty: 1, unitPrice: 88000, unitCost: 62000 },
+                            { invId: 'INV-04', name: '51.2V 200Ah (10.24kWh) Wall-Mount LiFePO4 Battery', qty: 1, unitPrice: 112000, unitCost: 78000 },
+                            { invId: 'INV-05', name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)', qty: 9, unitPrice: 5200, unitCost: 3200 },
+                            { invId: 'INV-06', name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot', qty: 1, unitPrice: 18500, unitCost: 11500 }
+                        ],
+                        laborFee: 48000,
+                        permitFee: 28000,
+                        discount: 10000,
+                        taxRate: 12,
+                        kwhRate: 12.5,
+                        terms: '50% Downpayment, 40% Upon Delivery, 10% Commissioning',
+                        status: 'Approved'
+                    },
+                    {
+                        id: 'QT-2026-102',
+                        date: '2026-11-14',
+                        customerId: 'CUST-102',
+                        systemType: 'Grid-Tie Net-Metered PV',
+                        systemKw: 55.0,
+                        items: [
+                            { invId: 'INV-01', name: '550W Monocrystalline Tier-1 N-Type Solar Panel', qty: 100, unitPrice: 8500, unitCost: 5800 },
+                            { invId: 'INV-03', name: '50kW 3-Phase Commercial Grid-Tie String Inverter', qty: 1, unitPrice: 235000, unitCost: 165000 },
+                            { invId: 'INV-05', name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)', qty: 55, unitPrice: 5200, unitCost: 3200 },
+                            { invId: 'INV-06', name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot', qty: 4, unitPrice: 18500, unitCost: 11500 }
+                        ],
+                        laborFee: 240000,
+                        permitFee: 85000,
+                        discount: 45000,
+                        taxRate: 12,
+                        kwhRate: 11.8,
+                        terms: '50% Downpayment, 40% Upon Delivery, 10% Commissioning',
+                        status: 'Approved'
+                    },
+                    {
+                        id: 'QT-2026-103',
+                        date: '2026-11-24',
+                        customerId: 'CUST-103',
+                        systemType: 'Hybrid Solar PV + Battery',
+                        systemKw: 6.6,
+                        items: [
+                            { invId: 'INV-01', name: '550W Monocrystalline Tier-1 N-Type Solar Panel', qty: 12, unitPrice: 8500, unitCost: 5800 },
+                            { invId: 'INV-02', name: '8kW Single-Phase Hybrid Inverter (IP65 Wi-Fi)', qty: 1, unitPrice: 88000, unitCost: 62000 },
+                            { invId: 'INV-04', name: '51.2V 200Ah (10.24kWh) Wall-Mount LiFePO4 Battery', qty: 1, unitPrice: 112000, unitCost: 78000 },
+                            { invId: 'INV-05', name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)', qty: 7, unitPrice: 5200, unitCost: 3200 },
+                            { invId: 'INV-06', name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot', qty: 1, unitPrice: 18500, unitCost: 11500 }
+                        ],
+                        laborFee: 42000,
+                        permitFee: 25000,
+                        discount: 5000,
+                        taxRate: 12,
+                        kwhRate: 12.5,
+                        terms: '50% Downpayment, 40% Upon Delivery, 10% Commissioning',
+                        status: 'Pending'
+                    },
+                    {
+                        id: 'QT-2026-104',
+                        date: '2026-10-28',
+                        customerId: 'CUST-105',
+                        systemType: 'Hybrid Solar PV + Battery',
+                        systemKw: 11.0,
+                        items: [
+                            { invId: 'INV-01', name: '550W Monocrystalline Tier-1 N-Type Solar Panel', qty: 20, unitPrice: 8500, unitCost: 5800 },
+                            { invId: 'INV-02', name: '8kW Single-Phase Hybrid Inverter (IP65 Wi-Fi)', qty: 1, unitPrice: 88000, unitCost: 62000 },
+                            { invId: 'INV-04', name: '51.2V 200Ah (10.24kWh) Wall-Mount LiFePO4 Battery', qty: 2, unitPrice: 112000, unitCost: 78000 },
+                            { invId: 'INV-05', name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)', qty: 11, unitPrice: 5200, unitCost: 3200 },
+                            { invId: 'INV-06', name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot', qty: 1, unitPrice: 18500, unitCost: 11500 }
+                        ],
+                        laborFee: 55000,
+                        permitFee: 28000,
+                        discount: 12000,
+                        taxRate: 12,
+                        kwhRate: 12.5,
+                        terms: '50% Downpayment, 40% Upon Delivery, 10% Commissioning',
+                        status: 'Approved'
+                    }
+                ],
+                installations: [
+                    {
+                        id: 'JOB-2026-01',
+                        quoteId: 'QT-2026-101',
+                        customerId: 'CUST-101',
+                        systemType: 'Hybrid Solar PV + Battery',
+                        systemKw: 8.8,
+                        contractTotal: 523376,
+                        equipmentCogs: 273100,
+                        stage: 'On-Site Installation',
+                        leadTech: 'Engr. Marco Reyes (Crew Alpha)',
+                        targetDate: '2026-12-06',
+                        inventoryDeducted: true,
+                        items: [
+                            { invId: 'INV-01', name: '550W Monocrystalline Tier-1 N-Type Solar Panel', qty: 16 },
+                            { invId: 'INV-02', name: '8kW Single-Phase Hybrid Inverter (IP65 Wi-Fi)', qty: 1 },
+                            { invId: 'INV-04', name: '51.2V 200Ah (10.24kWh) Wall-Mount LiFePO4 Battery', qty: 1 },
+                            { invId: 'INV-05', name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)', qty: 9 },
+                            { invId: 'INV-06', name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot', qty: 1 }
+                        ],
+                        checklist: [
+                            { label: 'Roof structural & shading audit completed', done: true },
+                            { label: 'Meralco Net-Metering application filed', done: true },
+                            { label: 'Aluminum rails & roof flashing waterproofed', done: true },
+                            { label: 'Solar panels, hybrid inverter & LiFePO4 mounted', done: false },
+                            { label: 'Zero-export CT sensor & grid synchronization test', done: false }
+                        ]
+                    },
+                    {
+                        id: 'JOB-2026-02',
+                        quoteId: 'QT-2026-102',
+                        customerId: 'CUST-102',
+                        systemType: 'Grid-Tie Net-Metered PV',
+                        systemKw: 55.0,
+                        contractTotal: 1932000,
+                        equipmentCogs: 967000,
+                        stage: 'Permitting & Net Metering',
+                        leadTech: 'Engr. Jayson Dizon (Commercial Crew)',
+                        targetDate: '2026-12-22',
+                        inventoryDeducted: false,
+                        items: [
+                            { invId: 'INV-01', name: '550W Monocrystalline Tier-1 N-Type Solar Panel', qty: 100 },
+                            { invId: 'INV-03', name: '50kW 3-Phase Commercial Grid-Tie String Inverter', qty: 1 },
+                            { invId: 'INV-05', name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)', qty: 55 },
+                            { invId: 'INV-06', name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot', qty: 4 }
+                        ],
+                        checklist: [
+                            { label: 'Single-line electrical diagram signed & sealed (PEE)', done: true },
+                            { label: 'LGU Building & Electrical Permit submitted', done: true },
+                            { label: 'Warehouse equipment staging & crane schedule', done: false },
+                            { label: '100-panel array & 50kW inverter installation', done: false },
+                            { label: 'Bi-directional meter commissioning', done: false }
+                        ]
+                    },
+                    {
+                        id: 'JOB-2026-03',
+                        quoteId: 'QT-2026-104',
+                        customerId: 'CUST-105',
+                        systemType: 'Hybrid Solar PV + Battery',
+                        systemKw: 11.0,
+                        contractTotal: 699664,
+                        equipmentCogs: 380700,
+                        stage: 'Completed',
+                        leadTech: 'Engr. Marco Reyes (Crew Alpha)',
+                        targetDate: '2026-11-18',
+                        inventoryDeducted: true,
+                        items: [
+                            { invId: 'INV-01', name: '550W Monocrystalline Tier-1 N-Type Solar Panel', qty: 20 },
+                            { invId: 'INV-02', name: '8kW Single-Phase Hybrid Inverter (IP65 Wi-Fi)', qty: 1 },
+                            { invId: 'INV-04', name: '51.2V 200Ah (10.24kWh) Wall-Mount LiFePO4 Battery', qty: 2 },
+                            { invId: 'INV-05', name: 'Anodized Aluminum Rail & L-Foot Mounting Kit (Per kW)', qty: 11 },
+                            { invId: 'INV-06', name: 'DC/AC Combiner Box, SPD, Breakers & 6mm PV Cable Lot', qty: 1 }
+                        ],
+                        checklist: [
+                            { label: 'Roof structural & shading audit completed', done: true },
+                            { label: 'Meralco Net-Metering application filed', done: true },
+                            { label: 'Aluminum rails & roof flashing waterproofed', done: true },
+                            { label: '20 panels & dual 10kWh LiFePO4 batteries mounted', done: true },
+                            { label: 'Client handover & Solarman app monitoring setup', done: true }
+                        ]
+                    }
+                ],
+                payments: [
+                    { id: 'PAY-01', jobId: 'JOB-2026-01', date: '2026-11-12', milestone: '50% Downpayment', method: 'Bank Transfer (BDO/BPI)', amount: 261688 },
+                    { id: 'PAY-02', jobId: 'JOB-2026-01', date: '2026-11-26', milestone: '40% Equipment Delivery', method: 'Check Deposit', amount: 209350 },
+                    { id: 'PAY-03', jobId: 'JOB-2026-02', date: '2026-11-16', milestone: '50% Downpayment', method: 'Bank Transfer (BDO/BPI)', amount: 966000 },
+                    { id: 'PAY-04', jobId: 'JOB-2026-03', date: '2026-10-30', milestone: '50% Downpayment', method: 'Bank Transfer (BDO/BPI)', amount: 349832 },
+                    { id: 'PAY-05', jobId: 'JOB-2026-03', date: '2026-11-12', milestone: '40% Equipment Delivery', method: 'Bank Transfer (BDO/BPI)', amount: 279865 },
+                    { id: 'PAY-06', jobId: 'JOB-2026-03', date: '2026-11-19', milestone: '10% Commissioning', method: 'GCash / Maya', amount: 69967 }
+                ],
+                expenses: [
+                    { id: 'EXP-01', type: 'Direct Project Cost', jobId: 'JOB-2026-01', date: '2026-11-25', description: 'Crew Alpha 4-Day Labor, Roof Sealants & Conduit Pipes', amount: 34500 },
+                    { id: 'EXP-02', type: 'Direct Project Cost', jobId: 'JOB-2026-01', date: '2026-11-26', description: 'Meralco Net-Metering Yellow Card & Inspection Fee', amount: 18500 },
+                    { id: 'EXP-03', type: 'Direct Project Cost', jobId: 'JOB-2026-02', date: '2026-11-18', description: 'PEE Electrical Plan Signing & LGU Building Permit Processing', amount: 42000 },
+                    { id: 'EXP-04', type: 'Direct Project Cost', jobId: 'JOB-2026-03', date: '2026-11-15', description: 'Crew Labor, Grounding Rod Copper & Transport', amount: 44000 },
+                    { id: 'EXP-05', type: 'Operating Overhead', jobId: '', date: '2026-11-05', description: 'Calamba Warehouse & Office Monthly Lease + Utilities', amount: 48000 },
+                    { id: 'EXP-06', type: 'Operating Overhead', jobId: '', date: '2026-11-15', description: 'Facebook / Meta Solar Lead Ads & Engineering Software', amount: 26000 }
+                ]
+            };
+        }
+
+        let appState = loadState();
+        let activeQuoteDraft = null; // Stores current quotation items being edited
+        let financialChartInstance = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    return JSON.parse(raw);
+                }
+            } catch (e) {
+                console.error('Error loading state:', e);
+            }
+            const fresh = getDefaultState();
+            saveState(fresh);
+            return fresh;
+        }
+
+        function saveState(stateObj = appState) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+            } catch (e) {
+                console.error('Error saving state:', e);
+                showToast('Warning: Could not save to localStorage.', 'error');
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 2. CURRENCY FORMATTING & HELPERS
+        // -------------------------------------------------------------------------
+        function formatMoney(phpAmount, includeDecimals = false) {
+            const num = Number(phpAmount) || 0;
+            if (appState.currency === 'USD') {
+                const usd = num / USD_EXCHANGE_RATE;
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                    minimumFractionDigits: includeDecimals ? 2 : 0,
+                    maximumFractionDigits: includeDecimals ? 2 : 0
+                }).format(usd);
+            } else {
+                return new Intl.NumberFormat('en-PH', {
+                    style: 'currency',
+                    currency: 'PHP',
+                    minimumFractionDigits: includeDecimals ? 2 : 0,
+                    maximumFractionDigits: includeDecimals ? 2 : 0
+                }).format(num);
+            }
+        }
+
+        function toggleCurrency() {
+            appState.currency = appState.currency === 'PHP' ? 'USD' : 'PHP';
+            saveState();
+            updateCurrencyLabels();
+            refreshAllViews();
+            showToast(`Switched display currency to ${appState.currency === 'PHP' ? 'Philippine Peso (₱)' : 'US Dollar ($)'}`, 'info');
+        }
+
+        function updateCurrencyLabels() {
+            document.querySelectorAll('.currency-label').forEach(el => {
+                el.textContent = appState.currency === 'PHP' ? '₱ PHP' : '$ USD';
+            });
+        }
+
+        function getCustomerById(id) {
+            return appState.customers.find(c => c.id === id) || { name: 'Unknown Client', address: '—', contact: '—', roof: '—', type: 'Residential' };
+        }
+
+        function calculateQuoteTotals(quote) {
+            const equipTotal = (quote.items || []).reduce((sum, item) => sum + (item.qty * item.unitPrice), 0);
+            const equipCogs = (quote.items || []).reduce((sum, item) => sum + (item.qty * (item.unitCost || 0)), 0);
+            const labor = Number(quote.laborFee) || 0;
+            const permit = Number(quote.permitFee) || 0;
+            const subtotal = equipTotal + labor + permit;
+            const discount = Number(quote.discount) || 0;
+            const taxable = Math.max(0, subtotal - discount);
+            const taxRate = Number(quote.taxRate) || 0;
+            const taxAmount = taxable * (taxRate / 100);
+            const grandTotal = taxable + taxAmount;
+            return { equipTotal, equipCogs, labor, permit, subtotal, discount, taxAmount, grandTotal };
+        }
+
+        // -------------------------------------------------------------------------
+        // 3. UI NAVIGATION, TOASTS & CUSTOM MODALS
+        // -------------------------------------------------------------------------
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-tab') === tabName;
+                if (isSelected) {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-white/15 text-white shadow-sm';
+                    const icon = btn.querySelector('i');
+                    if (icon) { icon.classList.remove('text-indigo-300'); icon.classList.add('text-amber-400'); }
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-indigo-100 hover:bg-white/10 hover:text-white transition-all';
+                    const icon = btn.querySelector('i');
+                    if (icon) { icon.classList.remove('text-amber-400'); icon.classList.add('text-indigo-300'); }
+                }
+            });
+
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+
+            refreshAllViews();
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+        document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileSidebar);
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                error: 'bg-rose-900 text-white border-rose-700',
+                info: 'bg-navy-900 text-white border-indigo-700'
+            };
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center justify-between gap-3 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white">✕</button>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function openConfirmModal(title, message, onConfirm, confirmText = 'Confirm', isDanger = false) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.textContent = confirmText;
+            confirmBtn.className = isDanger
+                ? 'px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm transition'
+                : 'px-4 py-2 text-sm font-semibold text-white bg-navy-900 hover:bg-navy-800 rounded-xl shadow-sm transition';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('modal-cancel-btn').onclick = close;
+            confirmBtn.onclick = () => {
+                close();
+                onConfirm();
+            };
+        }
+
+        // -------------------------------------------------------------------------
+        // 4. DATA BACKUP, RESTORE & RESET
+        // -------------------------------------------------------------------------
+        function exportDataJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SolarGrid_ERP_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON exported successfully!', 'success');
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.customers || !parsed.inventory || !parsed.installations) {
+                        throw new Error('Invalid SolarGrid ERP backup structure.');
+                    }
+                    appState = parsed;
+                    saveState();
+                    initQuoteBuilderState();
+                    refreshAllViews();
+                    showToast('Business records restored from JSON backup!', 'success');
+                } catch (err) {
+                    showToast('Failed to import backup: ' + err.message, 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmResetDemoData() {
+            openConfirmModal(
+                'Reset Demo Data?',
+                'This will overwrite your current records and restore the default residential & commercial solar sample projects. Make sure you have exported a JSON backup if needed.',
+                () => {
+                    appState = getDefaultState();
+                    saveState();
+                    initQuoteBuilderState();
+                    refreshAllViews();
+                    showToast('Demo data has been restored.', 'info');
+                },
+                'Reset Data',
+                true
+            );
+        }
+
+        // -------------------------------------------------------------------------
+        // 5. MODULE 1: EXECUTIVE DASHBOARD RENDERING
+        // -------------------------------------------------------------------------
+        function computeBusinessFinancials() {
+            const totalContracted = appState.installations.reduce((s, j) => s + (Number(j.contractTotal) || 0), 0);
+            const totalCollected = appState.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+            const receivables = Math.max(0, totalContracted - totalCollected);
+
+            const totalEquipCogs = appState.installations.reduce((s, j) => s + (Number(j.equipmentCogs) || 0), 0);
+            const directProjectExpenses = appState.expenses
+                .filter(e => e.type === 'Direct Project Cost')
+                .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const operatingOverhead = appState.expenses
+                .filter(e => e.type === 'Operating Overhead')
+                .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+            const grossProfit = totalCollected - totalEquipCogs - directProjectExpenses;
+            const trueNetProfit = grossProfit - operatingOverhead;
+            const netMarginPct = totalCollected > 0 ? (trueNetProfit / totalCollected) * 100 : 0;
+
+            return {
+                totalContracted,
+                totalCollected,
+                receivables,
+                totalEquipCogs,
+                directProjectExpenses,
+                operatingOverhead,
+                grossProfit,
+                trueNetProfit,
+                netMarginPct
+            };
+        }
+
+        function renderDashboard() {
+            const fin = computeBusinessFinancials();
+
+            // Sidebar Badges
+            document.getElementById('badge-customers').textContent = appState.customers.length;
+            document.getElementById('badge-quotes').textContent = appState.quotations.length;
+            const activeJobs = appState.installations.filter(j => j.stage !== 'Completed');
+            document.getElementById('badge-jobs').textContent = activeJobs.length;
+
+            const lowStockItems = appState.inventory.filter(i => i.stock <= i.reorderLevel);
+            const lowStockBadge = document.getElementById('badge-lowstock');
+            if (lowStockItems.length > 0) {
+                lowStockBadge.textContent = lowStockItems.length;
+                lowStockBadge.classList.remove('hidden');
+            } else {
+                lowStockBadge.classList.add('hidden');
+            }
+
+            // KPI Cards
+            document.getElementById('kpi-revenue').textContent = formatMoney(fin.totalCollected);
+            document.getElementById('kpi-contract-total').textContent = `Of ${formatMoney(fin.totalContracted)} contracted`;
+
+            document.getElementById('kpi-net-profit').textContent = formatMoney(fin.trueNetProfit);
+            const marginEl = document.getElementById('kpi-profit-margin');
+            marginEl.textContent = `${fin.netMarginPct.toFixed(1)}% Net Margin`;
+            marginEl.className = fin.trueNetProfit >= 0
+                ? 'text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-400/20 text-emerald-300'
+                : 'text-xs font-bold px-2 py-0.5 rounded-md bg-rose-400/20 text-rose-200';
+
+            const activeKw = activeJobs.reduce((s, j) => s + (Number(j.systemKw) || 0), 0);
+            document.getElementById('kpi-active-jobs').textContent = `${activeJobs.length} Project${activeJobs.length === 1 ? '' : 's'}`;
+            document.getElementById('kpi-active-kw').textContent = `${activeKw.toFixed(1)} kWp capacity in pipeline`;
+
+            const pendingQuotes = appState.quotations.filter(q => q.status === 'Pending');
+            const pendingQuoteVal = pendingQuotes.reduce((s, q) => s + calculateQuoteTotals(q).grandTotal, 0);
+            document.getElementById('kpi-pending-quotes').textContent = formatMoney(pendingQuoteVal);
+            document.getElementById('kpi-pending-count').textContent = `${pendingQuotes.length} open proposal${pendingQuotes.length === 1 ? '' : 's'}`;
+
+            document.getElementById('kpi-low-stock').textContent = `${lowStockItems.length} Item${lowStockItems.length === 1 ? '' : 's'}`;
+            const stockIconBox = document.getElementById('kpi-stock-icon-box');
+            stockIconBox.className = lowStockItems.length > 0
+                ? 'w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center'
+                : 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center';
+
+            // Installation Pipeline Overview
+            const pipelineContainer = document.getElementById('dashboard-pipeline-list');
+            const totalJobsCount = Math.max(1, appState.installations.length);
+            pipelineContainer.innerHTML = INSTALLATION_STAGES.map(stage => {
+                const count = appState.installations.filter(j => j.stage === stage).length;
+                const pct = Math.round((count / totalJobsCount) * 100);
+                const isDone = stage === 'Completed';
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-slate-700">${stage}</span>
+                            <span class="font-bold text-slate-900">${count}</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full ${isDone ? 'bg-emerald-500' : 'bg-navy-900'}" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const completedKw = appState.installations
+                .filter(j => j.stage === 'Completed')
+                .reduce((s, j) => s + (Number(j.systemKw) || 0), 0);
+            document.getElementById('dashboard-completed-kw').textContent = `${completedKw.toFixed(1)} kWp`;
+
+            // Active Jobs Table
+            const activeTable = document.getElementById('dashboard-active-jobs-table');
+            if (activeJobs.length === 0) {
+                activeTable.innerHTML = `<tr><td colspan="3" class="px-5 py-6 text-center text-xs text-slate-400">No active installations in progress.</td></tr>`;
+            } else {
+                activeTable.innerHTML = activeJobs.slice(0, 5).map(job => {
+                    const cust = getCustomerById(job.customerId);
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="px-5 py-3.5">
+                                <div class="font-bold text-slate-900 text-xs">${cust.name}</div>
+                                <div class="text-[11px] text-slate-500">${job.systemKw} kWp • ${job.systemType}</div>
+                            </td>
+                            <td class="px-5 py-3.5">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-navy-50 text-navy-900">${job.stage}</span>
+                            </td>
+                            <td class="px-5 py-3.5 text-right text-xs font-medium text-slate-600">${job.targetDate}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Low Stock Watchlist Table
+            const stockTable = document.getElementById('dashboard-stock-table');
+            const sortedStock = [...appState.inventory].sort((a, b) => (a.stock - a.reorderLevel) - (b.stock - b.reorderLevel)).slice(0, 5);
+            stockTable.innerHTML = sortedStock.map(item => {
+                const isLow = item.stock <= item.reorderLevel;
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="px-5 py-3.5">
+                            <div class="font-semibold text-slate-900 text-xs">${item.name}</div>
+                            <div class="text-[11px] text-slate-400">${item.sku} • ${item.category}</div>
+                        </td>
+                        <td class="px-5 py-3.5 text-center font-bold text-xs ${isLow ? 'text-rose-600' : 'text-slate-800'}">${item.stock} units</td>
+                        <td class="px-5 py-3.5 text-right">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                                ${isLow ? 'Low Stock' : 'Healthy'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Render Chart.js Financial Breakdown
+            renderFinancialChart(fin);
+        }
+
+        function renderFinancialChart(fin) {
+            const ctx = document.getElementById('financialChart');
+            if (!ctx) return;
+
+            const factor = appState.currency === 'USD' ? (1 / USD_EXCHANGE_RATE) : 1;
+            const symbol = appState.currency === 'USD' ? '$' : '₱';
+
+            const dataValues = [
+                Math.round(fin.totalCollected * factor),
+                Math.round(fin.totalEquipCogs * factor),
+                Math.round((fin.directProjectExpenses + fin.operatingOverhead) * factor),
+                Math.round(fin.trueNetProfit * factor)
+            ];
+
+            if (financialChartInstance) {
+                financialChartInstance.destroy();
+            }
+
+            financialChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Collected Revenue', 'Equipment COGS', 'Labor & Overhead', 'Actual Net Profit'],
+                    datasets: [{
+                        label: `Amount (${appState.currency})`,
+                        data: dataValues,
+                        backgroundColor: [
+                            '#10b981', // Emerald
+                            '#64748b', // Slate
+                            '#f59e0b', // Amber
+                            '#020854'  // Deep Navy
+                        ],
+                        borderRadius: 10,
+                        barThickness: 46
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${symbol}${Number(context.raw).toLocaleString()}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                callback: value => symbol + Number(value).toLocaleString()
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', weight: '600', size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // -------------------------------------------------------------------------
+        // 6. MODULE 2: CUSTOMERS & LEADS (CRM)
+        // -------------------------------------------------------------------------
+        function renderCustomers() {
+            const search = (document.getElementById('customer-search').value || '').toLowerCase();
+            const typeFilter = document.getElementById('customer-type-filter').value;
+            const statusFilter = document.getElementById('customer-status-filter').value;
+
+            const filtered = appState.customers.filter(c => {
+                const matchesSearch = c.name.toLowerCase().includes(search) ||
+                    c.address.toLowerCase().includes(search) ||
+                    c.contact.toLowerCase().includes(search) ||
+                    c.roof.toLowerCase().includes(search);
+                const matchesType = typeFilter === 'ALL' || c.type === typeFilter;
+                const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
+                return matchesSearch && matchesType && matchesStatus;
+            });
+
+            const tbody = document.getElementById('customers-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400">No matching customers or leads found.</td></tr>`;
+                return;
+            }
+
+            const statusColors = {
+                'New Lead': 'bg-slate-100 text-slate-700',
+                'Site Survey Scheduled': 'bg-amber-100 text-amber-800',
+                'Quoted': 'bg-indigo-100 text-navy-900',
+                'Contract Won': 'bg-emerald-100 text-emerald-800'
+            };
+
+            tbody.innerHTML = filtered.map(c => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="px-5 py-4">
+                        <div class="font-bold text-slate-900">${c.name}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">${c.contact}</div>
+                        <div class="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
+                            <i data-lucide="map-pin" class="w-3 h-3"></i> ${c.address}
+                        </div>
+                    </td>
+                    <td class="px-5 py-4">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold ${c.type === 'Commercial' ? 'bg-navy-50 text-navy-900' : 'bg-slate-100 text-slate-700'}">
+                            ${c.type}
+                        </span>
+                        <div class="text-xs text-slate-500 mt-1">${c.roof}</div>
+                    </td>
+                    <td class="px-5 py-4 font-semibold text-slate-800">${formatMoney(c.monthlyBill)}/mo</td>
+                    <td class="px-5 py-4">
+                        <span class="font-bold text-navy-900">${Number(c.targetKw).toFixed(1)} kWp</span>
+                    </td>
+                    <td class="px-5 py-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${statusColors[c.status] || 'bg-slate-100 text-slate-700'}">${c.status}</span>
+                    </td>
+                    <td class="px-5 py-4 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button onclick="createQuoteForCustomer('${c.id}')" class="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold rounded-lg transition shadow-sm" title="Create Quotation">
+                                + Quote
+                            </button>
+                            <button onclick="openCustomerModal('${c.id}')" class="p-1.5 text-slate-500 hover:text-navy-900 hover:bg-slate-100 rounded-lg transition" title="Edit Client">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteCustomer('${c.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Delete Client">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openCustomerModal(customerId = null) {
+            const modal = document.getElementById('customer-modal');
+            const title = document.getElementById('customer-modal-title');
+            if (customerId) {
+                const c = appState.customers.find(x => x.id === customerId);
+                if (!c) return;
+                title.textContent = 'Edit Customer / Lead';
+                document.getElementById('cust-id').value = c.id;
+                document.getElementById('cust-name').value = c.name;
+                document.getElementById('cust-contact').value = c.contact;
+                document.getElementById('cust-address').value = c.address;
+                document.getElementById('cust-type').value = c.type;
+                document.getElementById('cust-roof').value = c.roof;
+                document.getElementById('cust-bill').value = c.monthlyBill;
+                document.getElementById('cust-kw').value = c.targetKw;
+                document.getElementById('cust-status').value = c.status;
+            } else {
+                title.textContent = 'Add New Customer / Lead';
+                document.getElementById('customer-form').reset();
+                document.getElementById('cust-id').value = '';
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCustomerModal() {
+            const modal = document.getElementById('customer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveCustomer(event) {
+            event.preventDefault();
+            const existingId = document.getElementById('cust-id').value;
+            const payload = {
+                id: existingId || 'CUST-' + Math.floor(100 + Math.random() * 900),
+                name: document.getElementById('cust-name').value.trim(),
+                contact: document.getElementById('cust-contact').value.trim(),
+                address: document.getElementById('cust-address').value.trim(),
+                type: document.getElementById('cust-type').value,
+                roof: document.getElementById('cust-roof').value,
+                monthlyBill: Number(document.getElementById('cust-bill').value) || 0,
+                targetKw: Number(document.getElementById('cust-kw').value) || 5.0,
+                status: document.getElementById('cust-status').value
+            };
+
+            if (existingId) {
+                const idx = appState.customers.findIndex(c => c.id === existingId);
+                if (idx > -1) appState.customers[idx] = payload;
+                showToast('Customer record updated!', 'success');
+            } else {
+                appState.customers.unshift(payload);
+                showToast('New customer added to CRM!', 'success');
+            }
+
+            saveState();
+            closeCustomerModal();
+            refreshAllViews();
+        }
+
+        function deleteCustomer(id) {
+            openConfirmModal(
+                'Delete Customer Record?',
+                'Are you sure you want to delete this customer from the CRM? Existing quotations or jobs linked to them will retain historical snapshots.',
+                () => {
+                    appState.customers = appState.customers.filter(c => c.id !== id);
+                    saveState();
+                    refreshAllViews();
+                    showToast('Customer removed.', 'info');
+                },
+                'Delete',
+                true
+            );
+        }
+
+        function createQuoteForCustomer(customerId) {
+            const cust = getCustomerById(customerId);
+            resetQuoteBuilder(false);
+            document.getElementById('quote-customer-select').value = customerId;
+            document.getElementById('quote-system-kw').value = cust.targetKw || 6.6;
+
+            // Auto-populate sensible starter panels based on targetKw
+            const panelItem = appState.inventory.find(i => i.category === 'Solar Panels');
+            const invItem = appState.inventory.find(i => i.category === 'Inverters');
+            const railItem = appState.inventory.find(i => i.category === 'Mounting & Rails');
+            const bosItem = appState.inventory.find(i => i.category === 'BOS & Protection');
+
+            const panelCount = Math.max(4, Math.round(((cust.targetKw || 6.6) * 1000) / 550));
+            activeQuoteDraft.items = [];
+            if (panelItem) activeQuoteDraft.items.push({ invId: panelItem.id, name: panelItem.name, qty: panelCount, unitPrice: panelItem.sellingPrice, unitCost: panelItem.unitCost });
+            if (invItem) activeQuoteDraft.items.push({ invId: invItem.id, name: invItem.name, qty: 1, unitPrice: invItem.sellingPrice, unitCost: invItem.unitCost });
+            if (railItem) activeQuoteDraft.items.push({ invId: railItem.id, name: railItem.name, qty: Math.ceil(cust.targetKw || 6.6), unitPrice: railItem.sellingPrice, unitCost: railItem.unitCost });
+            if (bosItem) activeQuoteDraft.items.push({ invId: bosItem.id, name: bosItem.name, qty: 1, unitPrice: bosItem.sellingPrice, unitCost: bosItem.unitCost });
+
+            switchTab('quotations');
+            renderQuoteItemsEditor();
+            renderLiveQuotePreview();
+            showToast(`Started proposal for ${cust.name}`, 'info');
+        }
+
+        // -------------------------------------------------------------------------
+        // 7. MODULE 3: QUOTATION GENERATOR
+        // -------------------------------------------------------------------------
+        function initQuoteBuilderState() {
+            // Load company profile inputs
+            document.getElementById('comp-name-input').value = appState.company.name;
+            document.getElementById('comp-tagline-input').value = appState.company.tagline;
+            document.getElementById('comp-contact-input').value = appState.company.contact;
+
+            if (appState.quotations.length > 0) {
+                loadQuotationIntoBuilder(appState.quotations[0].id);
+            } else {
+                resetQuoteBuilder(false);
+            }
+        }
+
+        function updateCompanyProfile() {
+            appState.company.name = document.getElementById('comp-name-input').value;
+            appState.company.tagline = document.getElementById('comp-tagline-input').value;
+            appState.company.contact = document.getElementById('comp-contact-input').value;
+            saveState();
+            renderLiveQuotePreview();
+        }
+
+        function resetQuoteBuilder(notify = true) {
+            const nextNum = 101 + appState.quotations.length;
+            activeQuoteDraft = {
+                id: `QT-2026-${nextNum}`,
+                date: new Date().toISOString().slice(0, 10),
+                isNew: true,
+                status: 'Pending',
+                items: []
+            };
+            document.getElementById('quote-editing-badge').textContent = `New: ${activeQuoteDraft.id}`;
+            document.getElementById('quote-labor-fee').value = 45000;
+            document.getElementById('quote-permit-fee').value = 25000;
+            document.getElementById('quote-discount').value = 0;
+            document.getElementById('quote-tax-rate').value = 12;
+            renderQuoteDropdowns();
+            renderQuoteItemsEditor();
+            renderLiveQuotePreview();
+            if (notify) showToast('Initialized blank solar proposal.', 'info');
+        }
+
+        function loadQuotationIntoBuilder(quoteId) {
+            const q = appState.quotations.find(x => x.id === quoteId);
+            if (!q) return;
+            activeQuoteDraft = JSON.parse(JSON.stringify(q));
+            activeQuoteDraft.isNew = false;
+
+            renderQuoteDropdowns();
+            document.getElementById('quote-editing-badge').textContent = `${q.id} (${q.status})`;
+            document.getElementById('quote-customer-select').value = q.customerId;
+            document.getElementById('quote-system-type').value = q.systemType;
+            document.getElementById('quote-system-kw').value = q.systemKw;
+            document.getElementById('quote-labor-fee').value = q.laborFee;
+            document.getElementById('quote-permit-fee').value = q.permitFee;
+            document.getElementById('quote-discount').value = q.discount;
+            document.getElementById('quote-tax-rate').value = q.taxRate;
+            document.getElementById('quote-kwh-rate').value = q.kwhRate || 12.5;
+            document.getElementById('quote-terms').value = q.terms;
+
+            renderQuoteItemsEditor();
+            renderLiveQuotePreview();
+        }
+
+        function renderQuoteDropdowns() {
+            const custSelect = document.getElementById('quote-customer-select');
+            const currentCust = custSelect.value;
+            custSelect.innerHTML = appState.customers.map(c =>
+                `<option value="${c.id}">${c.name} (${c.type} • ${c.targetKw} kWp)</option>`
+            ).join('');
+            if (currentCust && appState.customers.some(c => c.id === currentCust)) {
+                custSelect.value = currentCust;
+            }
+
+            const invSelect = document.getElementById('quote-inv-select');
+            invSelect.innerHTML = appState.inventory.map(item =>
+                `<option value="${item.id}">${item.name} — ${formatMoney(item.sellingPrice)} (${item.stock} in stock)</option>`
+            ).join('');
+        }
+
+        function renderSavedQuotesStrip() {
+            const container = document.getElementById('saved-quotes-list');
+            if (appState.quotations.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 col-span-full py-2">No saved quotations yet.</div>`;
+                return;
+            }
+
+            container.innerHTML = appState.quotations.map(q => {
+                const cust = getCustomerById(q.customerId);
+                const totals = calculateQuoteTotals(q);
+                const isSelected = activeQuoteDraft && activeQuoteDraft.id === q.id;
+                const isApproved = q.status === 'Approved';
+                return `
+                    <div onclick="loadQuotationIntoBuilder('${q.id}')" class="cursor-pointer p-3.5 rounded-xl border transition-all ${isSelected ? 'border-navy-900 bg-navy-50/50 ring-1 ring-navy-900' : 'border-slate-200 hover:border-slate-300 bg-white'}">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-navy-900">${q.id}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${q.status}</span>
+                        </div>
+                        <div class="font-bold text-slate-900 text-xs mt-1 truncate">${cust.name}</div>
+                        <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 text-xs">
+                            <span class="text-slate-500">${q.systemKw} kWp</span>
+                            <span class="font-extrabold text-slate-900">${formatMoney(totals.grandTotal)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addInventoryItemToQuote() {
+            const invId = document.getElementById('quote-inv-select').value;
+            const qty = Math.max(1, parseInt(document.getElementById('quote-inv-qty').value) || 1);
+            const invItem = appState.inventory.find(i => i.id === invId);
+            if (!invItem) return;
+
+            const existing = activeQuoteDraft.items.find(x => x.invId === invId);
+            if (existing) {
+                existing.qty += qty;
+            } else {
+                activeQuoteDraft.items.push({
+                    invId: invItem.id,
+                    name: invItem.name,
+                    qty: qty,
+                    unitPrice: invItem.sellingPrice,
+                    unitCost: invItem.unitCost
+                });
+            }
+
+            renderQuoteItemsEditor();
+            renderLiveQuotePreview();
+        }
+
+        function updateQuoteItemQty(index, newQty) {
+            const qty = parseInt(newQty);
+            if (qty <= 0) {
+                activeQuoteDraft.items.splice(index, 1);
+            } else {
+                activeQuoteDraft.items[index].qty = qty;
+            }
+            renderQuoteItemsEditor();
+            renderLiveQuotePreview();
+        }
+
+        function removeQuoteItem(index) {
+            activeQuoteDraft.items.splice(index, 1);
+            renderQuoteItemsEditor();
+            renderLiveQuotePreview();
+        }
+
+        function renderQuoteItemsEditor() {
+            const container = document.getElementById('quote-items-editor');
+            if (!activeQuoteDraft || activeQuoteDraft.items.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl text-center">No equipment added yet. Select items above.</div>`;
+                return;
+            }
+
+            container.innerHTML = activeQuoteDraft.items.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 text-xs">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-semibold text-slate-800 truncate">${item.name}</div>
+                        <div class="text-[11px] text-slate-500">${formatMoney(item.unitPrice)} / unit</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <input type="number" min="1" value="${item.qty}" onchange="updateQuoteItemQty(${idx}, this.value)" class="w-14 px-2 py-1 text-xs border border-slate-200 rounded-lg text-center bg-white font-bold">
+                        <button type="button" onclick="removeQuoteItem(${idx})" class="p-1 text-slate-400 hover:text-rose-600 rounded">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function gatherCurrentQuoteObject() {
+            return {
+                id: activeQuoteDraft.id,
+                date: activeQuoteDraft.date || new Date().toISOString().slice(0, 10),
+                customerId: document.getElementById('quote-customer-select').value,
+                systemType: document.getElementById('quote-system-type').value,
+                systemKw: Number(document.getElementById('quote-system-kw').value) || 0,
+                items: activeQuoteDraft.items,
+                laborFee: Number(document.getElementById('quote-labor-fee').value) || 0,
+                permitFee: Number(document.getElementById('quote-permit-fee').value) || 0,
+                discount: Number(document.getElementById('quote-discount').value) || 0,
+                taxRate: Number(document.getElementById('quote-tax-rate').value) || 0,
+                kwhRate: Number(document.getElementById('quote-kwh-rate').value) || 12.5,
+                terms: document.getElementById('quote-terms').value,
+                status: activeQuoteDraft.status || 'Pending'
+            };
+        }
+
+        function renderLiveQuotePreview() {
+            if (!activeQuoteDraft) return;
+            const quote = gatherCurrentQuoteObject();
+            const cust = getCustomerById(quote.customerId);
+            const totals = calculateQuoteTotals(quote);
+
+            // Branding & Header
+            document.getElementById('preview-comp-name').textContent = appState.company.name;
+            document.getElementById('preview-comp-tagline').textContent = appState.company.tagline;
+            document.getElementById('preview-comp-contact').textContent = appState.company.contact;
+            document.getElementById('preview-quote-number').textContent = quote.id;
+            document.getElementById('preview-quote-date').textContent = `Date: ${quote.date}`;
+
+            // Client & System
+            document.getElementById('preview-client-name').textContent = cust.name;
+            document.getElementById('preview-client-address').textContent = cust.address;
+            document.getElementById('preview-client-contact').textContent = cust.contact;
+            document.getElementById('preview-sys-type').textContent = quote.systemType;
+            document.getElementById('preview-sys-kw').textContent = `${quote.systemKw.toFixed(1)} kWp`;
+            document.getElementById('preview-client-roof').textContent = cust.roof;
+
+            // Line Items Table
+            const tbody = document.getElementById('preview-quote-tbody');
+            let rowsHtml = quote.items.map(item => `
+                <tr>
+                    <td class="px-3.5 py-2.5 font-medium text-slate-800">${item.name}</td>
+                    <td class="px-3.5 py-2.5 text-center text-slate-700">${item.qty}</td>
+                    <td class="px-3.5 py-2.5 text-right text-slate-700">${formatMoney(item.unitPrice)}</td>
+                    <td class="px-3.5 py-2.5 text-right font-semibold text-slate-900">${formatMoney(item.qty * item.unitPrice)}</td>
+                </tr>
+            `).join('');
+
+            if (quote.laborFee > 0) {
+                rowsHtml += `
+                    <tr class="bg-slate-50/60">
+                        <td class="px-3.5 py-2.5 font-medium text-slate-800">Turnkey Installation, Mounting & Electrical Engineering Labor</td>
+                        <td class="px-3.5 py-2.5 text-center text-slate-700">1 Lot</td>
+                        <td class="px-3.5 py-2.5 text-right text-slate-700">${formatMoney(quote.laborFee)}</td>
+                        <td class="px-3.5 py-2.5 text-right font-semibold text-slate-900">${formatMoney(quote.laborFee)}</td>
+                    </tr>
+                `;
+            }
+
+            if (quote.permitFee > 0) {
+                rowsHtml += `
+                    <tr class="bg-slate-50/60">
+                        <td class="px-3.5 py-2.5 font-medium text-slate-800">Utility Net-Metering Processing, PEE Sign & Seal, LGU Permits</td>
+                        <td class="px-3.5 py-2.5 text-center text-slate-700">1 Lot</td>
+                        <td class="px-3.5 py-2.5 text-right text-slate-700">${formatMoney(quote.permitFee)}</td>
+                        <td class="px-3.5 py-2.5 text-right font-semibold text-slate-900">${formatMoney(quote.permitFee)}</td>
+                    </tr>
+                `;
+            }
+
+            tbody.innerHTML = rowsHtml || `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Add equipment or fees to build the quotation table.</td></tr>`;
+
+            // Totals
+            document.getElementById('preview-subtotal').textContent = formatMoney(totals.subtotal);
+            document.getElementById('preview-discount').textContent = `-${formatMoney(totals.discount)}`;
+            document.getElementById('preview-tax-label').textContent = `VAT (${quote.taxRate}%):`;
+            document.getElementById('preview-tax').textContent = formatMoney(totals.taxAmount);
+            document.getElementById('preview-grand-total').textContent = formatMoney(totals.grandTotal);
+            document.getElementById('preview-terms').textContent = quote.terms;
+
+            // Estimated Monthly Savings & ROI Payback Calculator
+            // Average Philippine solar yield: ~4.2 peak sun hours/day * 30 days = 126 kWh per kWp per month
+            const estMonthlyKwh = Math.round(quote.systemKw * 126);
+            const estMonthlySavingsPhp = estMonthlyKwh * quote.kwhRate;
+            const annualSavingsPhp = estMonthlySavingsPhp * 12;
+            const paybackYears = annualSavingsPhp > 0 ? (totals.grandTotal / annualSavingsPhp) : 0;
+
+            document.getElementById('preview-est-kwh').textContent = `${estMonthlyKwh.toLocaleString()} kWh / mo`;
+            document.getElementById('preview-est-savings').textContent = `${formatMoney(estMonthlySavingsPhp)} / mo`;
+            document.getElementById('preview-est-roi').textContent = `${paybackYears.toFixed(1)} Years`;
+        }
+
+        function saveCurrentQuotation() {
+            const quote = gatherCurrentQuoteObject();
+            if (!quote.customerId) {
+                showToast('Please select a customer first.', 'error');
+                return;
+            }
+            const idx = appState.quotations.findIndex(q => q.id === quote.id);
+            if (idx > -1) {
+                appState.quotations[idx] = quote;
+            } else {
+                appState.quotations.unshift(quote);
+            }
+
+            // Update customer status to Quoted if currently New Lead or Survey
+            const cust = appState.customers.find(c => c.id === quote.customerId);
+            if (cust && (cust.status === 'New Lead' || cust.status === 'Site Survey Scheduled')) {
+                cust.status = 'Quoted';
+            }
+
+            activeQuoteDraft.isNew = false;
+            saveState();
+            refreshAllViews();
+            showToast(`Quotation ${quote.id} saved!`, 'success');
+        }
+
+        function approveAndConvertQuote() {
+            saveCurrentQuotation();
+            const quote = gatherCurrentQuoteObject();
+            const existingJob = appState.installations.find(j => j.quoteId === quote.id);
+            if (existingJob) {
+                showToast(`Quotation ${quote.id} is already converted to Job ${existingJob.id}.`, 'info');
+                switchTab('installations');
+                return;
+            }
+
+            const totals = calculateQuoteTotals(quote);
+            const cust = getCustomerById(quote.customerId);
+
+            openConfirmModal(
+                'Approve Proposal & Create Installation Job?',
+                `Convert ${quote.id} (${cust.name} — ${quote.systemKw} kWp, Contract: ${formatMoney(totals.grandTotal)}) into an active installation project?`,
+                () => {
+                    // Mark quote approved
+                    const qRef = appState.quotations.find(q => q.id === quote.id);
+                    if (qRef) qRef.status = 'Approved';
+
+                    // Mark customer Contract Won
+                    if (cust) cust.status = 'Contract Won';
+
+                    // Create installation job
+                    const newJobId = `JOB-2026-0${appState.installations.length + 1}`;
+                    const targetDate = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10);
+
+                    appState.installations.unshift({
+                        id: newJobId,
+                        quoteId: quote.id,
+                        customerId: quote.customerId,
+                        systemType: quote.systemType,
+                        systemKw: quote.systemKw,
+                        contractTotal: totals.grandTotal,
+                        equipmentCogs: totals.equipCogs,
+                        stage: 'Site Survey & Design',
+                        leadTech: 'Engr. Marco Reyes (Crew Alpha)',
+                        targetDate: targetDate,
+                        inventoryDeducted: false,
+                        items: quote.items.map(i => ({ invId: i.invId, name: i.name, qty: i.qty })),
+                        checklist: [
+                            { label: 'Roof structural & shading audit completed', done: false },
+                            { label: 'Net-Metering & LGU permits submitted', done: false },
+                            { label: 'Warehouse equipment staged & verified', done: false },
+                            { label: 'Panels, inverter & BOS mounted on-site', done: false },
+                            { label: 'Testing, commissioning & client handover', done: false }
+                        ]
+                    });
+
+                    saveState();
+                    refreshAllViews();
+                    switchTab('installations');
+                    showToast(`Project ${newJobId} created and added to Installation Tracker!`, 'success');
+                },
+                'Approve & Convert'
+            );
+        }
+
+        // -------------------------------------------------------------------------
+        // 8. MODULE 4: INSTALLATION MONITORING (PROJECT TRACKER)
+        // -------------------------------------------------------------------------
+        function renderInstallations() {
+            const stageFilter = document.getElementById('job-stage-filter').value;
+
+            // Stage Pills Summary
+            const pillsContainer = document.getElementById('installation-stage-pills');
+            pillsContainer.innerHTML = INSTALLATION_STAGES.map((stage, i) => {
+                const count = appState.installations.filter(j => j.stage === stage).length;
+                return `
+                    <div onclick="document.getElementById('job-stage-filter').value='${stage}'; renderInstallations();" class="cursor-pointer bg-white p-3 rounded-xl border ${stageFilter === stage ? 'border-navy-900 bg-navy-50/50' : 'border-slate-200/80'} shadow-sm hover:border-navy-900/50 transition">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Stage ${i + 1}</div>
+                        <div class="text-xs font-bold text-slate-800 truncate mt-0.5">${stage}</div>
+                        <div class="text-lg font-extrabold text-navy-900 mt-1">${count}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const filteredJobs = appState.installations.filter(j => stageFilter === 'ALL' || j.stage === stageFilter);
+            const grid = document.getElementById('installations-grid');
+
+            if (filteredJobs.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">No installation projects in this stage.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filteredJobs.map(job => {
+                const cust = getCustomerById(job.customerId);
+                const stageIndex = INSTALLATION_STAGES.indexOf(job.stage);
+                const progressPct = Math.round(((stageIndex + 1) / INSTALLATION_STAGES.length) * 100);
+                const isCompleted = job.stage === 'Completed';
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 flex flex-col justify-between space-y-5">
+                        <div>
+                            <!-- Top Job Header -->
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-extrabold text-navy-900 bg-navy-50 px-2.5 py-0.5 rounded-lg">${job.id}</span>
+                                        <span class="text-xs font-semibold text-slate-500">${job.systemKw} kWp • ${job.systemType}</span>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-900 mt-1.5">${cust.name}</h3>
+                                    <p class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${cust.address}
+                                    </p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold ${isCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                        ${job.stage}
+                                    </span>
+                                    <div class="mt-1.5">
+                                        ${job.inventoryDeducted
+                                            ? `<span class="text-[11px] font-semibold text-emerald-600 flex items-center justify-end gap-1"><i data-lucide="check-circle" class="w-3 h-3"></i> Stock Deducted</span>`
+                                            : `<span class="text-[11px] font-semibold text-slate-400 flex items-center justify-end gap-1"><i data-lucide="clock" class="w-3 h-3"></i> Stock Reserved</span>`
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="mt-4">
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="font-semibold text-slate-600">Milestone Completion</span>
+                                    <span class="font-bold text-navy-900">${progressPct}%</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-300 ${isCompleted ? 'bg-emerald-500' : 'bg-navy-900'}" style="width: ${progressPct}%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Crew & Target Date Controls -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/60">
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Crew / Lead Tech</label>
+                                    <input type="text" value="${job.leadTech}" onchange="updateJobMeta('${job.id}', 'leadTech', this.value)" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Target Completion Date</label>
+                                    <input type="date" value="${job.targetDate}" onchange="updateJobMeta('${job.id}', 'targetDate', this.value)" class="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg bg-white">
+                                </div>
+                            </div>
+
+                            <!-- Field Checklist -->
+                            <div class="mt-4">
+                                <span class="text-xs font-bold text-slate-700 block mb-2">Installation & QA Checklist</span>
+                                <div class="space-y-1.5">
+                                    ${job.checklist.map((chk, idx) => `
+                                        <label class="flex items-center gap-2.5 text-xs cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
+                                            <input type="checkbox" ${chk.done ? 'checked' : ''} onchange="toggleJobChecklist('${job.id}', ${idx})" class="w-4 h-4 rounded text-navy-900 focus:ring-navy-900">
+                                            <span class="${chk.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${chk.label}</span>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Stage Selector -->
+                        <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <span class="text-xs font-semibold text-slate-500">Update Project Stage:</span>
+                            <select onchange="changeInstallationStage('${job.id}', this.value)" class="px-3 py-2 text-xs font-bold border border-slate-200 rounded-xl bg-white text-navy-900 focus:border-navy-900 focus:outline-none">
+                                ${INSTALLATION_STAGES.map(st => `<option value="${st}" ${job.stage === st ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function updateJobMeta(jobId, field, value) {
+            const job = appState.installations.find(j => j.id === jobId);
+            if (!job) return;
+            job[field] = value;
+            saveState();
+            showToast(`Updated ${jobId} details.`, 'success');
+        }
+
+        function toggleJobChecklist(jobId, idx) {
+            const job = appState.installations.find(j => j.id === jobId);
+            if (!job || !job.checklist[idx]) return;
+            job.checklist[idx].done = !job.checklist[idx].done;
+            saveState();
+            renderInstallations();
+        }
+
+        function changeInstallationStage(jobId, newStage) {
+            const job = appState.installations.find(j => j.id === jobId);
+            if (!job) return;
+
+            const stageIdx = INSTALLATION_STAGES.indexOf(newStage);
+            // Automatically deduct allocated equipment from inventory when moving to On-Site Installation (index >= 3) or later
+            if (stageIdx >= 3 && !job.inventoryDeducted && job.items && job.items.length > 0) {
+                job.items.forEach(allocated => {
+                    const invItem = appState.inventory.find(i => i.id === allocated.invId);
+                    if (invItem) {
+                        invItem.stock = Math.max(0, invItem.stock - allocated.qty);
+                    }
+                });
+                job.inventoryDeducted = true;
+                showToast(`Stage updated to "${newStage}" & allocated equipment deducted from warehouse stock!`, 'success');
+            } else {
+                showToast(`Project ${job.id} moved to "${newStage}".`, 'info');
+            }
+
+            job.stage = newStage;
+            saveState();
+            refreshAllViews();
+        }
+
+        // -------------------------------------------------------------------------
+        // 9. MODULE 5: EQUIPMENT & INVENTORY
+        // -------------------------------------------------------------------------
+        function renderInventory() {
+            const search = (document.getElementById('inv-search').value || '').toLowerCase();
+            const catFilter = document.getElementById('inv-category-filter').value;
+
+            // Valuation KPIs
+            const totalCogsVal = appState.inventory.reduce((s, i) => s + (i.stock * i.unitCost), 0);
+            const totalRetailVal = appState.inventory.reduce((s, i) => s + (i.stock * i.sellingPrice), 0);
+            const lowItems = appState.inventory.filter(i => i.stock <= i.reorderLevel);
+
+            document.getElementById('inv-total-cogs').textContent = formatMoney(totalCogsVal);
+            document.getElementById('inv-total-retail').textContent = formatMoney(totalRetailVal);
+            document.getElementById('inv-low-count').textContent = `${lowItems.length} Item${lowItems.length === 1 ? '' : 's'}`;
+
+            const filtered = appState.inventory.filter(item => {
+                const matchSearch = item.name.toLowerCase().includes(search) ||
+                    item.sku.toLowerCase().includes(search) ||
+                    item.supplier.toLowerCase().includes(search);
+                const matchCat = catFilter === 'ALL' || item.category === catFilter;
+                return matchSearch && matchCat;
+            });
+
+            const tbody = document.getElementById('inventory-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400">No equipment found matching filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => {
+                const isLow = item.stock <= item.reorderLevel;
+                const marginPct = item.sellingPrice > 0 ? (((item.sellingPrice - item.unitCost) / item.sellingPrice) * 100).toFixed(0) : 0;
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="px-5 py-4">
+                            <span class="text-[11px] font-bold text-navy-900 bg-navy-50 px-2 py-0.5 rounded">${item.sku}</span>
+                            <div class="font-bold text-slate-900 mt-1">${item.name}</div>
+                        </td>
+                        <td class="px-5 py-4">
+                            <div class="text-xs font-semibold text-slate-700">${item.category}</div>
+                            <div class="text-xs text-slate-400 mt-0.5">${item.supplier || '—'}</div>
+                        </td>
+                        <td class="px-5 py-4 text-right font-medium text-slate-600">${formatMoney(item.unitCost)}</td>
+                        <td class="px-5 py-4 text-right">
+                            <div class="font-bold text-slate-900">${formatMoney(item.sellingPrice)}</div>
+                            <div class="text-[11px] text-emerald-600 font-semibold">${marginPct}% margin</div>
+                        </td>
+                        <td class="px-5 py-4 text-center">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">
+                                ${item.stock} units
+                            </span>
+                            <div class="text-[10px] text-slate-400 mt-1">Min: ${item.reorderLevel}</div>
+                        </td>
+                        <td class="px-5 py-4 text-right">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <button onclick="adjustStock('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs" title="Deduct 1">-1</button>
+                                <button onclick="adjustStock('${item.id}', 5)" class="px-2.5 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs" title="Restock +5">+5</button>
+                                <button onclick="openInventoryModal('${item.id}')" class="p-1.5 text-slate-500 hover:text-navy-900 hover:bg-slate-100 rounded-lg" title="Edit SKU">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function adjustStock(invId, delta) {
+            const item = appState.inventory.find(i => i.id === invId);
+            if (!item) return;
+            item.stock = Math.max(0, item.stock + delta);
+            saveState();
+            refreshAllViews();
+            showToast(`${item.sku} stock updated to ${item.stock} units.`, 'info');
+        }
+
+        function openInventoryModal(invId = null) {
+            const modal = document.getElementById('inventory-modal');
+            const title = document.getElementById('inv-modal-title');
+            if (invId) {
+                const item = appState.inventory.find(x => x.id === invId);
+                if (!item) return;
+                title.textContent = 'Edit Equipment SKU';
+                document.getElementById('inv-id').value = item.id;
+                document.getElementById('inv-sku').value = item.sku;
+                document.getElementById('inv-name').value = item.name;
+                document.getElementById('inv-category').value = item.category;
+                document.getElementById('inv-supplier').value = item.supplier;
+                document.getElementById('inv-cost').value = item.unitCost;
+                document.getElementById('inv-price').value = item.sellingPrice;
+                document.getElementById('inv-stock').value = item.stock;
+                document.getElementById('inv-reorder').value = item.reorderLevel;
+            } else {
+                title.textContent = 'Add New Equipment SKU';
+                document.getElementById('inventory-form').reset();
+                document.getElementById('inv-id').value = '';
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInventoryModal() {
+            const modal = document.getElementById('inventory-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveInventoryItem(event) {
+            event.preventDefault();
+            const existingId = document.getElementById('inv-id').value;
+            const payload = {
+                id: existingId || 'INV-' + Math.floor(10 + Math.random() * 90),
+                sku: document.getElementById('inv-sku').value.trim().toUpperCase(),
+                name: document.getElementById('inv-name').value.trim(),
+                category: document.getElementById('inv-category').value,
+                supplier: document.getElementById('inv-supplier').value.trim(),
+                unitCost: Number(document.getElementById('inv-cost').value) || 0,
+                sellingPrice: Number(document.getElementById('inv-price').value) || 0,
+                stock: Number(document.getElementById('inv-stock').value) || 0,
+                reorderLevel: Number(document.getElementById('inv-reorder').value) || 5
+            };
+
+            if (existingId) {
+                const idx = appState.inventory.findIndex(i => i.id === existingId);
+                if (idx > -1) appState.inventory[idx] = payload;
+                showToast('Equipment SKU updated!', 'success');
+            } else {
+                appState.inventory.push(payload);
+                showToast('New equipment added to inventory!', 'success');
+            }
+
+            saveState();
+            closeInventoryModal();
+            refreshAllViews();
+        }
+
+        // -------------------------------------------------------------------------
+        // 10. MODULE 6: PAYMENTS & TRUE BUSINESS PROFIT LEDGER
+        // -------------------------------------------------------------------------
+        function renderLedger() {
+            const fin = computeBusinessFinancials();
+
+            // Profit & Loss Summary Cards
+            document.getElementById('pl-collected-rev').textContent = formatMoney(fin.totalCollected);
+            document.getElementById('pl-receivables').textContent = `Receivables: ${formatMoney(fin.receivables)}`;
+            document.getElementById('pl-equip-cogs').textContent = `-${formatMoney(fin.totalEquipCogs)}`;
+            document.getElementById('pl-direct-exp').textContent = `-${formatMoney(fin.directProjectExpenses)}`;
+            document.getElementById('pl-overhead-exp').textContent = `-${formatMoney(fin.operatingOverhead)}`;
+            document.getElementById('pl-true-net-profit').textContent = formatMoney(fin.trueNetProfit);
+            document.getElementById('pl-gross-profit').textContent = `Gross Profit: ${formatMoney(fin.grossProfit)}`;
+            document.getElementById('ledger-net-margin-badge').textContent = `Net Profit Margin: ${fin.netMarginPct.toFixed(1)}%`;
+
+            // Per-Project Profitability Table
+            const projTbody = document.getElementById('project-profit-tbody');
+            if (appState.installations.length === 0) {
+                projTbody.innerHTML = `<tr><td colspan="7" class="px-5 py-6 text-center text-slate-400 text-xs">No active or completed projects yet.</td></tr>`;
+            } else {
+                projTbody.innerHTML = appState.installations.map(job => {
+                    const cust = getCustomerById(job.customerId);
+                    const paid = appState.payments.filter(p => p.jobId === job.id).reduce((s, p) => s + p.amount, 0);
+                    const balance = Math.max(0, job.contractTotal - paid);
+                    const directExp = appState.expenses.filter(e => e.jobId === job.id).reduce((s, e) => s + e.amount, 0);
+                    const totalProjectCost = (job.equipmentCogs || 0) + directExp;
+                    const realizedProjectProfit = paid - totalProjectCost;
+
+                    let statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Partial</span>`;
+                    if (balance <= 1) {
+                        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Fully Paid</span>`;
+                    } else if (paid === 0) {
+                        statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Unpaid</span>`;
+                    }
+
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="px-5 py-4">
+                                <div class="font-bold text-slate-900">${cust.name}</div>
+                                <div class="text-xs text-slate-500">${job.id} • ${job.systemKw} kWp (${job.stage})</div>
+                            </td>
+                            <td class="px-5 py-4 text-right font-semibold text-slate-800">${formatMoney(job.contractTotal)}</td>
+                            <td class="px-5 py-4 text-right">
+                                <div class="font-bold text-emerald-600">${formatMoney(paid)}</div>
+                                <div class="text-[11px] text-slate-400">Bal: ${formatMoney(balance)}</div>
+                            </td>
+                            <td class="px-5 py-4 text-right text-slate-600">
+                                <div>${formatMoney(totalProjectCost)}</div>
+                                <div class="text-[10px] text-slate-400">COGS: ${formatMoney(job.equipmentCogs)}</div>
+                            </td>
+                            <td class="px-5 py-4 text-right font-extrabold ${realizedProjectProfit >= 0 ? 'text-navy-900' : 'text-rose-600'}">
+                                ${formatMoney(realizedProjectProfit)}
+                            </td>
+                            <td class="px-5 py-4 text-center">${statusBadge}</td>
+                            <td class="px-5 py-4 text-right">
+                                ${balance > 1
+                                    ? `<button onclick="openPaymentModal('${job.id}', ${balance})" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">+ Collect</button>`
+                                    : `<span class="text-xs text-slate-400 font-medium">Settled</span>`
+                                }
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Payments History Table
+            const payTbody = document.getElementById('payments-history-tbody');
+            payTbody.innerHTML = appState.payments.map(p => {
+                const job = appState.installations.find(j => j.id === p.jobId);
+                const cust = job ? getCustomerById(job.customerId) : { name: 'Client' };
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-800">${cust.name}</div>
+                            <div class="text-[11px] text-slate-400">${p.date} • ${p.jobId}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-700">${p.milestone}</div>
+                            <div class="text-[11px] text-slate-400">${p.method}</div>
+                        </td>
+                        <td class="px-4 py-3 text-right font-extrabold text-emerald-600">+${formatMoney(p.amount)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Expenses & Overhead History Table
+            const expTbody = document.getElementById('expenses-history-tbody');
+            expTbody.innerHTML = appState.expenses.map(e => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3">
+                        <div class="font-semibold text-slate-800">${e.description}</div>
+                        <div class="text-[11px] text-slate-400">${e.date}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${e.type === 'Operating Overhead' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">
+                            ${e.type === 'Operating Overhead' ? 'Overhead' : e.jobId}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-right font-bold text-rose-600">-${formatMoney(e.amount)}</td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="deleteExpense('${e.id}')" class="text-slate-400 hover:text-rose-600" title="Remove Expense">✕</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openPaymentModal(preselectJobId = null, suggestedAmount = null) {
+            const select = document.getElementById('pay-job-select');
+            select.innerHTML = appState.installations.map(j => {
+                const cust = getCustomerById(j.customerId);
+                return `<option value="${j.id}">${j.id} — ${cust.name} (${formatMoney(j.contractTotal)})</option>`;
+            }).join('');
+
+            if (preselectJobId) select.value = preselectJobId;
+            document.getElementById('pay-amount').value = suggestedAmount ? Math.round(suggestedAmount) : '';
+            document.getElementById('pay-date').value = new Date().toISOString().slice(0, 10);
+
+            const modal = document.getElementById('payment-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePaymentModal() {
+            const modal = document.getElementById('payment-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function savePaymentRecord(event) {
+            event.preventDefault();
+            const jobId = document.getElementById('pay-job-select').value;
+            const amount = Number(document.getElementById('pay-amount').value) || 0;
+            if (!jobId || amount <= 0) return;
+
+            appState.payments.unshift({
+                id: 'PAY-' + Math.floor(100 + Math.random() * 900),
+                jobId: jobId,
+                date: document.getElementById('pay-date').value,
+                milestone: document.getElementById('pay-milestone').value,
+                method: document.getElementById('pay-method').value,
+                amount: amount
+            });
+
+            saveState();
+            closePaymentModal();
+            refreshAllViews();
+            showToast(`Recorded payment of ${formatMoney(amount)}!`, 'success');
+        }
+
+        function openExpenseModal() {
+            const select = document.getElementById('exp-job-select');
+            select.innerHTML = appState.installations.map(j => {
+                const cust = getCustomerById(j.customerId);
+                return `<option value="${j.id}">${j.id} — ${cust.name}</option>`;
+            }).join('');
+            document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('exp-desc').value = '';
+            document.getElementById('exp-amount').value = '';
+            toggleExpenseJobField();
+
+            const modal = document.getElementById('expense-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeExpenseModal() {
+            const modal = document.getElementById('expense-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleExpenseJobField() {
+            const type = document.getElementById('exp-type').value;
+            const wrapper = document.getElementById('exp-job-wrapper');
+            wrapper.style.display = type === 'Direct Project Cost' ? 'block' : 'none';
+        }
+
+        function saveExpenseRecord(event) {
+            event.preventDefault();
+            const type = document.getElementById('exp-type').value;
+            const amount = Number(document.getElementById('exp-amount').value) || 0;
+            if (amount <= 0) return;
+
+            appState.expenses.unshift({
+                id: 'EXP-' + Math.floor(100 + Math.random() * 900),
+                type: type,
+                jobId: type === 'Direct Project Cost' ? document.getElementById('exp-job-select').value : '',
+                date: document.getElementById('exp-date').value,
+                description: document.getElementById('exp-desc').value.trim(),
+                amount: amount
+            });
+
+            saveState();
+            closeExpenseModal();
+            refreshAllViews();
+            showToast('Expense logged & net profit recalculated!', 'success');
+        }
+
+        function deleteExpense(expId) {
+            appState.expenses = appState.expenses.filter(e => e.id !== expId);
+            saveState();
+            refreshAllViews();
+            showToast('Expense entry removed.', 'info');
+        }
+
+        // -------------------------------------------------------------------------
+        // 11. MASTER REFRESH & INITIALIZATION
+        // -------------------------------------------------------------------------
+        function refreshAllViews() {
+            updateCurrencyLabels();
+            renderDashboard();
+            renderCustomers();
+            renderSavedQuotesStrip();
+            renderQuoteDropdowns();
+            renderLiveQuotePreview();
+            renderInstallations();
+            renderInventory();
+            renderLedger();
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initQuoteBuilderState();
+            refreshAllViews();
+        });
+    </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+</body>
+</html>
